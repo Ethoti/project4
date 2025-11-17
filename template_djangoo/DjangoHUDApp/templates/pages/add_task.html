@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Add Task{% endblock %}
+
+{% block js %}
+<script src="{% static 'plugins/@highlightjs/cdn-assets/highlight.min.js' %}"></script>
+<script src="{% static 'js/demo/highlightjs.demo.js' %}"></script>
+<script src="{% static 'js/demo/sidebar-scrollspy.demo.js' %}"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+{% endblock %}
+
+{% block content %}
+<style>
+form {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr); /* Two equal columns */
+    gap: 20px;
+}
+
+form label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+form input,
+form select,
+form textarea {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+form .full-width {
+    grid-column: span 2; /* Spans across both columns */
+}
+
+.submit-btn {
+    grid-column: span 2; /* Centers button across both columns */
+    width: 30%;
+    background-color: #3cd2a5;
+    border-color: #28a745;
+    border-radius: 8px;
+    font-size: 18px;
+    padding: 10px;
+    margin-top: 20px;
+    margin-bottom: 1rem;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+    color: white;
+    border: none;
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #28a745;
+    grid-column: span 2; /* Center the heading across both columns */
+}
+</style>
+
+<div class="container mt-5">
+    <form method="post">
+        {% csrf_token %}
+        <h1 class="text-center mb-4 text-theme">Add Task</h1>
+
+        <div>
+            <label for="Task_Name">Task Name:</label>
+            <input type="text" id="Task_Name" name="Task_Name" required>
+        </div>
+
+        <div class="full-width">
+            <label for="Task_Details">Task Details:</label>
+            <textarea id="Task_Details" name="Task_Details" rows="4" required></textarea>
+        </div>
+
+        <div>
+            <label for="AssignedTo">Assigned To:</label>
+            <select id="AssignedTo" name="AssignedTo" required>
+                <option value="">Select Assigned To</option>
+                {% for email in assigned_to_options %}
+                <option value="{{ email }}">{{ email }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="Status">Status:</label>
+            <select id="Status" name="Status" required>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="StartDate">Start Date:</label>
+            <input type="date" id="StartDate" name="StartDate" required>
+        </div>
+
+        <div>
+            <label for="EndDate">End Date:</label>
+            <input type="date" id="EndDate" name="EndDate">
+        </div>
+
+        <div>
+            <label for="On_site_Off_site">On Site / Off Site:</label>
+            <input type="checkbox" id="On_site_Off_site" name="On_site_Off_site">
+            <span>Check for On Site (Leave unchecked for Off Site)</span>
+        </div>
+
+        <div>
+            <label for="FullDay_Half_day">Full Day / Half Day:</label>
+            <input type="checkbox" id="FullDay_Half_day" name="FullDay_Half_day">
+            <span>Check for Full Day (Leave unchecked for Half Day)</span>
+        </div>
+
+        <div class="full-width">
+            <label for="Remarks">Remarks:</label>
+            <textarea id="Remarks" name="Remarks" rows="3"></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn">Add Task</button>
+    </form>
+</div>
+{% endblock %}

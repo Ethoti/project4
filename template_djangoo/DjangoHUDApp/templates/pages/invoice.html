@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        /* Your inline CSS styles can go here as a fallback */
+        body {
+            font-family: Arial, sans-serif;
+            color: #000;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+            font-weight: bold;
+        }
+
+        .invoice-container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            border: 2px solid #002060;
+            background-color: #fff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .invoice-header .company-info {
+            font-size: 12px;
+            line-height: 1.5;
+            color: #333;
+        }
+
+        .invoice-header .company-logo img {
+            max-width: 150px;
+        }
+
+        .invoice-title {
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            background-color: #002060;
+            color: #fff;
+            padding: 8px 0;
+            margin-bottom: 20px;
+        }
+
+        .bill-to {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .bill-to .details {
+            width: 65%;
+            border: 1px solid #000;
+            padding: 10px;
+            font-size: 12px;
+            color: #333;
+        }
+
+        .bill-to .invoice-info {
+            width: 30%;
+            text-align: right;
+            font-size: 12px;
+            color: #333;
+        }
+
+        table.invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        table.invoice-table th,
+        table.invoice-table td {
+            border: 1px solid #002060;
+            padding: 10px;
+            text-align: center;
+        }
+
+        table.invoice-table th {
+            background-color: #002060;
+            color: #fff;
+            font-size: 12px;
+        }
+
+        table.invoice-table td {
+            font-size: 12px;
+        }
+
+        .total-section-container {
+            border: 1px solid #002060;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .total-section {
+            text-align: right;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.6;
+        }
+
+        .footer-section {
+            margin-top: 30px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .signatory {
+            text-align: right;
+            font-size: 12px;
+            font-style: italic;
+            margin-top: 30px;
+        }
+
+        .signatory-seal {
+            text-align: right;
+            font-size: 12px;
+            font-weight: normal;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="invoice-container">
+    <div class="invoice-title">
+        <h4>CAMPUS CONNECTION</h4>
+    </div>
+    <table class="invoice-header" style="width: 100%; border: none;">
+        <tr>
+            <td style="width: 40%; font-size: 15px;">
+                <!-- Company Logo -->
+                <img src="{{ logo_url }}" alt="Company Logo" style="max-width: 150px;">
+              </br>  www.campusconnection.co.in
+            </td>
+            <td style="width: 60%;text-align: right; font-size: 12px">
+                <!-- Company Info -->
+                <p>No. 17, P.V. Iyer Street, Broadway, Chennai-600 001<br>
+                Tamil Nadu, India ,</br>
+                Phone: 7358164356</p>
+            </td>
+        </tr>
+    </table>
+    
+    <div class="invoice-title">INVOICE</div>
+
+    <table class="bill-to" style="width: 100%; border: none;font-size: 12px ">
+        <tr>
+            <td style="width: 60%;font-size: 12px;">
+                <!-- Bill To Section -->
+                <p><strong>Bill To:</strong><br>
+                Name: St. Joseph College of Engineering<br>
+                Address: Near Toll Plaza, Sriperumbathur, Chennai, 602117</p>
+            </td>
+            
+            <td style="width: 40%; ">
+                <!-- Invoice Info Section -->
+                <div class="invoice-info">
+                    <p><strong>Invoice Date:</strong> {{invoice_date}}<br>
+                    <strong>Invoice No:</strong>{{invoice_no}}</p>
+                </div>
+            </td>
+        </tr>
+    </table>
+    
+
+    <table class="invoice-table" style="width: 100%; border: none;">
+        <!-- Table Header -->
+        <thead>
+            <tr>
+                <th>S.No</th>
+                <th>Description of Service</th>
+                <th>Quantity</th>
+                <th>Rate</th>
+                <th>Per</th>
+                <th>Amount</th>
+            </tr>
+        </thead>
+        
+        <!-- Table Body (for Invoice Data) -->
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td>{{ description_of_service }}</td>
+                <td>{{ quantity }}</td>
+                <td>{{ rate }}</td>
+                <td>{{ per }}</td>
+                <td>{{ amount }}</td>
+            </tr>
+        </tbody>
+    
+        <!-- Table Row for Grand Total and Amount Details -->
+        <tfoot>
+            <tr>
+                <!-- Left Column: Grand Total (In Words) -->
+                <td colspan="3" style="vertical-align: top; text-align: left; padding-top: 20px;">
+                    <strong>Grand Total (In Words):</strong><br>
+                    {{ grand_total_words }}
+                </td>
+    
+                <!-- Right Column: Amount Details -->
+                <td colspan="3" style="vertical-align: top; text-align: right; padding-top: 20px;">
+                    <p>Total Amount: {{ amount }}<br>
+                    GST %: {{ gst_percentage }}<br>
+                    Grand Total: {{ grand_total }}</p>
+                </td>
+            </tr>
+        </tfoot>
+        <tfoot>
+            <tr>
+                <!-- Left Column: Grand Total (In Words) -->
+                <td colspan="3" style="vertical-align: top; text-align: left; padding-top: 20px;">
+                    <p>PAN Number: {{ pan_no }}<br>
+                        GST Number: {{ gst_no }}<br><p></p>
+                        Bank Name: {{ bank_name }}<br>
+                        Name:{{account_name}}<br>
+                        Acc.No: {{ account_no }}<br>
+                        Branch: {{ branch }}<br>
+                        IFSC Code: {{ ifsc_code }}</p>
+                </td>
+    
+                <!-- Right Column: Amount Details -->
+                <td colspan="3" style="vertical-align: top; text-align: right; padding-top: 20px;text-decoration: underline;">
+                    <p>Authorized Signature for Campus Connection</p>
+                </td>
+            </tr>
+        </tfoot>
+
+    </table>
+    
+    
+   
+</div>
+</body>
+</html>

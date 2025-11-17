@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payroll Slip</title>
+    {% load static %}
+</head>
+<body>
+    <div class="payroll-container" style="background-color: white; padding: 20px; color: black;">
+        <div class="payroll-form">
+            <h2 style="text-align: center; color: gray; font-size: 40px;">Payroll Slip</h2>
+            
+            <!-- Additional Information Section -->
+            <table cellspacing="0" cellpadding="5" style="width: 100%; color: black; margin-bottom: 8px;">
+                <tbody>
+                    <tr>
+                        <td style="width: 50%; font-weight: bold; font-size: 16px; padding: 5px 10px;">Company Name:</td>
+                        <td style="width: 50%; font-size: 14px; padding: 5px 10px;">Campus Connection</td>
+                        <td style="width: 50%; font-weight: bold; font-size: 16px; padding: 5px 10px;">Employee Name:</td>
+                        <td style="width: 50%; font-size: 14px; padding: 5px 10px;">{{ employee_name }}</td>
+                    </tr>
+                    <tr>
+                        <td style="width: 50%; font-weight: bold; font-size: 16px; padding: 5px 10px;">Pay Date:</td>
+                        <td style="width: 50%; font-size: 14px; padding: 5px 10px;">{{ pay_date }}</td>
+                        <td style="width: 50%; font-weight: bold; font-size: 16px; padding: 5px 10px;">Employee ID:</td>
+                        <td style="width: 50%; font-size: 14px; padding: 5px 10px;">{{ emp_id }}</td>
+                    </tr>
+                    <tr>
+                        <td style="width: 50%; font-weight: bold; font-size: 16px; padding: 5px 10px;">Working Days:</td>
+                        <td style="width: 50%; font-size: 14px; padding: 5px 10px;">{{ working_days }}</td>
+                        <td style="width: 50%; font-weight: bold; font-size: 16px; padding: 5px 10px;">Date of Joining:</td>
+                        <td style="width: 50%; font-size: 14px; padding: 5px 10px;">{{ date_of_joining }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            
+            <!-- Payroll Data Table -->
+            <table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%; color: black;">
+                <thead>
+                    <tr>
+                        <th style="border: 1px solid black; font-weight: bold; background-color: gray; color: white; width: 25%;">Earnings</th>
+                        <th style="border: 1px solid black; font-weight: bold; background-color: gray; color: white; width: 25%;">Amount</th>
+                        <th style="border: 1px solid black; font-weight: bold; background-color: gray; color: white; width: 25%;">Deductions</th>
+                        <th style="border: 1px solid black; font-weight: bold; background-color: gray; color: white; width: 25%;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="border: 1px solid black; font-size: 13px;">Basic Pay</td>
+                        <td style="border: 1px solid black; font-size: 13px;">{{ basic_pay }}</td>
+                        <td style="border: 1px solid black; font-size: 13px;">-</td>
+                        <td style="border: 1px solid black; font-size: 13px;">-</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid black; font-size: 13px;">Expenses</td>
+                        <td style="border: 1px solid black; font-size: 13px;">{{ expenses }}</td>
+                        <td colspan="2" style="border: 1px solid black;">-</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid black; font-size: 13px;">Incentives</td>
+                        <td style="border: 1px solid black; font-size: 13px;">{{ other_allowance }}</td>
+                        <td colspan="2" style="border: 1px solid black;">-</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid black; font-size: 13px; font-weight: bold;">Total Earnings</td>
+                        <td style="border: 1px solid black; font-size: 13px;">{{ total_earnings }}</td>
+                        <td style="border: 1px solid black; font-size: 13px; font-weight: bold;">Net Pay</td>
+                        <td style="border: 1px solid black; font-size: 13px;">{{ total_earnings }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <!-- Footer Section -->
+            <div style="text-align: center; margin-top: 30px;">
+                <p style="color: black; font-size: 13px;">{{ total_amount }}</p>
+                <p style="color: black; font-size: 13px; margin-bottom: 12px;">{{ total_amount_in_words }}</p>
+                <table style="width: 100%; margin-top: 0;">
+                    <tr>
+                        <td style="font-size: 13px; text-align: left;">Employee Signature</td>
+                        <td style="font-size: 13px; text-align: right;">Employer Signature</td>
+                    </tr>
+                </table>
+                <hr style="margin: 0; border: 1px solid black;">
+            </div>
+        </div>
+    </div>
+</body>
+</html>

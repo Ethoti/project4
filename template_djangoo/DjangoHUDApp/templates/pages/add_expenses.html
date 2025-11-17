@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Add Expenses{% endblock %}
+
+{% block js %}
+<script src="{% static 'plugins/@highlightjs/cdn-assets/highlight.min.js' %}"></script>
+<script src="{% static 'js/demo/highlightjs.demo.js' %}"></script>
+<script src="{% static 'js/demo/sidebar-scrollspy.demo.js' %}"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+    function chooseImage(expenseType) {
+        document.getElementById(expenseType + "_img").click();
+    }
+
+    function updateFileName(input, buttonId) {
+        if (input.files.length > 0) {
+            document.getElementById(buttonId).textContent = input.files[0].name;
+        }
+    }
+</script>
+{% endblock %}
+
+{% block content %}
+<style>
+    .form-label{
+        font-weight: bold;
+    }
+    form {
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr); /* Three equal columns */
+        gap: 20px;
+    }
+    
+    form label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: bold;
+    }
+    
+    form input,
+    form select {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background-color: transparent;
+    }
+    
+    .submit-btn {
+        grid-column: span 3; /* Spans across all columns */
+        width: 30%; /* Adjust the width of the button */
+        border-radius: 8px;
+        font-size: 18px;
+        padding: 10px;
+        margin-top: 20px;
+        margin-bottom: 1rem;
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+        border: none;
+    }
+    
+    h1 {
+        text-align: center;
+        margin-bottom: 20px;
+        color:#28a745;
+        grid-column: span 3; /* Center the heading across all columns */
+    }
+    
+    /* Default color for table cells (light theme) */
+    body[data-theme="light"] form input,
+    body[data-theme="light"] form button,
+    body[data-theme="light"] form select {
+        border-color: #000000 !important; /* Black text for light theme */
+    }
+    
+    /* Dark theme color for table cells */
+    body[data-theme="dark"] form input,
+    body[data-theme="dark"] form button,
+    body[data-theme="dark"] form select {
+        border-color: #f8f9fa !important; /* White text for dark theme */
+    }
+    
+    /* Optional: Additional theme styles (e.g., background colors, text colors) */
+    body[data-theme="light"] {
+        border-color: #000000; /* Black text for light theme */
+    }
+    
+    body[data-theme="dark"] {
+        border-color: #f8f9fa !important;
+    }
+</style>
+
+<div class="container mt-6">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <h1 class="text-center mb-4 text-theme">Expenses</h1>
+
+        <!-- Row 1 - Name, College Name, Location -->
+        <div class="form-group">
+            <label for="Name" class="form-label">Name:</label>
+            <input type="text" id="Name" name="Name" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+            <label for="College_Name" class="form-label">College Name:</label>
+            <input type="text" id="College_Name" name="College_Name" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+            <label for="Location" class="form-label">Location:</label>
+            <input type="text" id="Location" name="Location" class="form-control" required>
+        </div>
+
+        <!-- Row 2 - Miscellaneous, Travel, and Food Expenses -->
+        <div class="form-group">
+            <label for="Misc_Expenses" class="form-label">Miscellaneous Expenses:</label>
+            <input type="number" id="Misc_Expenses" name="Misc_Expenses" class="form-control" step="0.01">
+            <button type="button" id="Misc_Expenses_btn" class="form-control" onclick="chooseImage('Misc_Expenses')" style="width: 130px; margin: 3px; font-size: 15px; background-color: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                Choose Image
+            </button>
+            <input type="file" id="Misc_Expenses_img" name="Misc_Expenses_img" class="d-none" accept="image/*" onchange="updateFileName(this, 'Misc_Expenses_btn')">
+        </div>
+        
+        <div class="form-group">
+            <label for="Travel_Expenses" class="form-label">Travel Expenses:</label>
+            <input type="number" id="Travel_Expenses" name="Travel_Expenses" class="form-control" step="0.01">
+            <button type="button" id="Travel_Expenses_btn" class="form-control" onclick="chooseImage('Travel_Expenses')" style="width: 130px; margin: 3px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                Choose Image
+            </button>
+            <input type="file" id="Travel_Expenses_img" name="Travel_Expenses_img" class="d-none" accept="image/*" onchange="updateFileName(this, 'Travel_Expenses_btn')">
+        </div>
+        
+        <div class="form-group">
+            <label for="Food_Expenses" class="form-label">Food Expenses:</label>
+            <input type="number" id="Food_Expenses" name="Food_Expenses" class="form-control" step="0.01">
+            <button type="button" id="Food_Expenses_btn" class="form-control" onclick="chooseImage('Food_Expenses')" style="width: 130px; margin: 3px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                Choose Image
+            </button>
+            <input type="file" id="Food_Expenses_img" name="Food_Expenses_img" class="d-none" accept="image/*" onchange="updateFileName(this, 'Food_Expenses_btn')">
+        </div>
+        
+
+        <!-- Row 3 - Purpose of Travel and Date -->
+        <div class="form-group">
+            <label for="Purpose_of_Travel" class="form-label">Purpose of Travel:</label>
+            <input type="text" id="Purpose_of_Travel" name="Purpose_of_Travel" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+            <label for="Date" class="form-label">Date:</label>
+            <input type="date" id="Date" name="Date" class="form-control" required>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="submit-btn btn btn-theme px-4 py-2">Submit</button>
+    </form>
+</div>
+
+<script>    
+    // Theme switcher for light and dark mode
+    document.querySelectorAll('.app-theme-mode-link').forEach(link => {
+        link.addEventListener('click', function() {
+            const themeMode = this.getAttribute('data-theme-mode');
+            document.body.setAttribute('data-theme', themeMode); // Set the theme on the body
+        });
+    });
+
+    function chooseImage(expenseField) {
+        // Trigger the file input click event
+        document.getElementById(expenseField + '_img').click();
+    }
+
+    // Optionally handle image preview or validation before form submission
+    document.querySelectorAll('input[type="file"]').forEach(input => {
+        input.addEventListener('change', (event) => {
+            const fileName = event.target.files[0]?.name;
+            if (fileName) {
+                console.log('Selected file:', fileName);
+            }
+        });
+    });
+</script>
+{% endblock %}

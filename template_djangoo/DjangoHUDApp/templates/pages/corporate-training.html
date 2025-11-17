@@ -1,0 +1,1139 @@
+
+
+
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Corporate Training{% endblock %}
+
+{% block js %}
+    <script src="{% static 'plugins/@highlightjs/cdn-assets/highlight.min.js' %}"></script>
+    <script src="{% static 'js/demo/highlightjs.demo.js' %}"></script>
+    <script src="{% static 'js/demo/sidebar-scrollspy.demo.js' %}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+{% endblock %}
+
+{% block content %}
+<style>
+   
+    
+    .update-btn {
+        margin-right: 10px;
+    }
+
+    
+    
+    .card {
+        position: relative;
+        border: 2px solid transparent;
+        overflow: hidden;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        margin: 2px 0 !important;
+        padding: 15px;
+    }
+
+    .card-arrow {
+        position: absolute;
+    }
+    
+    .card-arrow-top-left,
+    .card-arrow-top-right,
+    .card-arrow-bottom-left,
+    .card-arrow-bottom-right {
+        border-style: solid;
+        border-color: transparent;
+    }
+    
+    .card-arrow-top-left {
+        border-width: 0 10px 10px 0;
+        top: -10px;
+        left: -10px;
+    }
+    
+    .card-arrow-top-right {
+        border-width: 0 0 10px 10px;
+        top: -10px;
+        right: -10px;
+    }
+    
+    .card-arrow-bottom-left {
+        border-width: 10px 10px 0 0;
+        bottom: -10px;
+        left: -10px;
+    }
+    
+    .card-arrow-bottom-right {
+        border-width: 10px 0 0 10px;
+        bottom: -10px;
+        right: -10px;
+    }
+    
+    .date-picker,
+    .date-time-column {
+        display: none;
+    }
+    
+    .date-time-picker {
+        width: 100%;
+        margin-top: 20px;
+        background-color: #a52a2a;
+        border: 1px solid white;
+        color: white !important;
+        padding: 8px;
+    }
+    
+    .table-responsive {
+        overflow-x: auto;
+        overflow-y: auto;
+        margin-right: -15px;
+        max-height: 400px;
+    }
+    
+    table th, table td {
+        word-wrap: break-word;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align:middle;
+    }
+
+    table td{
+        min-width:150px !important;
+        width: 100px !important; /* Set a fixed width for testing */
+        text-overflow: ellipsis; /* For text overflow */
+        overflow: hidden; /* Hides overflow content */
+        white-space: nowrap; /* Prevents text wrapping */
+    }
+   
+    table {
+        table-layout: fixed;
+        border-collapse: collapse; /* Ensure borders collapse between cells */
+        width: 100%;
+    }
+    .table th:nth-child(1), .table td:nth-child(1) {
+        width: 170px;
+    }
+    .table th:nth-child(2), .table td:nth-child(2) {
+        width: 155px;
+    }
+    .table th:nth-child(3), .table td:nth-child(3) {
+        width: 105px;
+    }
+    .table th:nth-child(4), .table td:nth-child(4) {
+        width: 110px;
+    }
+    .table th:nth-child(5), .table td:nth-child(5) {
+        width: 166px;
+    }
+    .table th:nth-child(6), .table td:nth-child(6) {
+        width: 170px;
+    }
+    .table th:nth-child(7), .table td:nth-child(7) {
+        width: 180px;
+    }
+    .table th:nth-child(8), .table td:nth-child(8) {
+        width: 250px;
+    }
+    .table th:nth-child(9), .table td:nth-child(9) {
+        width: 245px;
+    }
+    .table th:nth-child(10), .table td:nth-child(10) {
+        width: 242px;
+    }
+    .table th:nth-child(11), .table td:nth-child(11) {
+        width: 240px;
+    }
+    .table th:nth-child(12), .table td:nth-child(12) {
+        width: 230px;
+    }
+    .table th:nth-child(13), .table td:nth-child(13) {
+        width: 100px;
+    }
+    
+    table th {
+        position: sticky !important;
+        top: 0;
+        z-index: 1000 !important;
+        font-weight: bold;
+        color:var(--bs-theme) !important;
+        font-size: 20px !important;
+        padding-left: 10px;
+    }
+    
+    .date-picker {
+        margin-top: 0px !important;
+    }
+
+    .search-bar{
+        border-color:white;
+        width: 100%;
+        padding: 10px;
+        margin-bottom: 20px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        background-color: transparent;
+    }
+   
+    #corporate-form input[type="text"],
+    #corporate-form input[type="email"],
+    #corporate-form input[type="number"],
+    #corporate-form input[type="date"],
+    #corporate-form input[type="url"],
+    #corporate-form input[type="time"],
+    #corporate-form textarea, 
+    #corporate-form select {
+        background-color: transparent;
+        padding: 10px;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+        width:100% !important;
+    }
+    #corporate-form th {
+        font-weight: bold;
+        color: white; /* Deep white */
+        font-size:17px;
+    }
+    #loadingMessage {
+        animation: fadeInOut 1.5s infinite;
+    }
+    
+    @keyframes fadeInOut {
+        0%, 100% { opacity: 0; }
+        50% { opacity: 1; }
+    }
+      
+    td.loading {
+        position: relative;
+        background: transparent;
+    }
+    
+    td.loading::after {
+        content: '';
+        position: absolute;
+        top: 15px;
+        right:5px;
+        transform: translate(-50%, -50%);
+        border: 3px solid transparent;
+        border-top-color: var(--bs-theme);
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        from {
+            transform: translate(-50%, -50%) rotate(0deg);
+        }
+        to {
+            transform: translate(-50%, -50%) rotate(360deg);
+        }
+    }
+
+    #deleteSpinner {
+        position: absolute;
+        top: 34%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 20px;
+        font-weight:bold;
+        color: #007bff;
+        display: none;
+    }
+    #deleteSpinner{
+        animation: fadeInOut 1.5s infinite;
+    }
+
+    
+
+
+    .bg-warning {
+        background-color: rgba(128, 0, 128, 0.3) !important; /* Purple with 50% transparency */
+    }
+    .bg-rej {
+        background-color: rgba(255, 105, 180, 0.3) !important; /* Pink with 50% transparency */
+    }
+    .bg-light{
+        background-color:transparent !important;
+    }
+    .bg-mou{
+        background-color:rgba(32,105,168,0.3) !important;
+    }
+    .bg-wrong {
+        background-color: rgba(255, 0, 0, 0.3) !important; /* Red with 50% transparency */
+    }
+    .bg-ini {
+        background-color: rgba(0, 255, 0, 0.3) !important; /* Lime with 50% transparency */
+    }
+    .bg-follow {
+        background-color: rgba(0, 255, 255, 0.3) !important; /* Cyan with 50% transparency */
+    }
+    .bg-demo {
+        background-color: rgba(75, 0, 130, 0.3) !important; /* Indigo with 50% transparency */
+    }
+    .bg-present {
+        background-color: rgba(255, 255, 0, 0.3) !important; /* Yellow with 50% transparency */
+    }
+    .bg-fixed {
+        background-color: rgba(128, 128, 128, 0.3) !important; /* Gray with 50% transparency */
+    }
+    .bg-pc {
+        background-color: rgba(255, 165, 0, 0.3) !important; /* Orange with 50% transparency */
+    }
+    
+
+
+    /* Media Query for Light Theme */
+    @media (prefers-color-scheme: light) {
+        body{
+            color: black; /* Dark text for light theme */
+            border-color: black;
+        }
+        
+        .search-bar::placeholder {
+            color: inherit !important; /* Change the placeholder text color */
+        }
+        .search-bar{
+            border-color:inherit !important;
+        }
+        /* Light theme border color */
+        @media (prefers-color-scheme: light) {
+        #corporate-form input[type="text"],
+        #corporate-form input[type="email"],
+        #corporate-form input[type="number"],
+        #corporate-form input[type="date"],
+        #corporate-form input[type="url"],
+        #corporate-form textarea,
+        #corporate-form select {
+            border-color: inherit !important; /* Change border to black for light theme */
+        }
+        }
+    
+        .custom-dropdown {
+             color: inherit !important; /* Adjust text color if needed */   
+             background-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"%3E%3Cpath fill="gray" d="M0 2l5 6 5-6z"/%3E%3C/svg%3E');    
+        }
+       
+    }
+
+    /* Default color for table cells (light theme) */
+body[data-theme="light"] table td {
+    color: #000000 !important; /* Black text for light theme */
+}
+
+/* Dark theme color for table cells */
+body[data-theme="dark"] table td {
+    color: #f8f9fa !important; /* White text for dark theme */
+}
+body[data-theme="light"] table tr.bg-info td,
+body[data-theme="dark"] table tr.bg-info td {
+    background-color: green !important; /* Green background */
+    color: yellow !important; /* Yellow text */
+}
+
+/* The Popup Modal (hidden by default) */
+.popup {
+    display: none; /* Hidden by default */
+    position: fixed; /* Stay in place */
+    z-index: 1000; /* Sit on top of everything */
+    left: 0;
+    top: 0;
+    width: 100%; /* Full width */
+    height: 100%; /* Full height */
+    overflow: auto; /* Enable scroll if needed */
+    background-color: rgba(0, 0, 0, 0.5); /* Black w/ opacity */
+}
+
+/* Show the popup when the "show" class is added */
+.popup.show {
+    display: block;
+}
+
+/* Popup Content Box */
+.popup-content {
+    position: relative;
+    background-color: #fff;
+    margin: 0 auto; /* Center horizontally */
+    padding: 20px;
+    border: 1px solid #888;
+    border-radius: 10px;
+    width: 25%; /* Can adjust based on preference */
+    max-width: 600px; /* Set a maximum width */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    top: 20%; /* Position vertically from the top */
+    transform: translateY(-20%); /* Adjust the vertical positioning */
+    box-shadow: 2px 6px 8px var(--bs-theme);
+}
+
+/* Avatar Container */
+.avatar-container {
+    margin-bottom: 20px; /* Space between avatar and the rest of the content */
+}
+
+/* Avatar Image Style */
+.avatar {
+    width: 80px; /* Set width for the avatar */
+    height: 80px; /* Set height for the avatar */
+    border-radius: 50%; /* Make it a circle */
+    object-fit: cover; /* Ensure the image covers the area without distortion */
+    margin: 0 auto; /* Center the image horizontally */
+}
+
+/* Close Button (X) */
+.close-button {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    color: #aaa;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.close-button:hover,
+.close-button:focus {
+    color: #000;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* Close Button (Close) */
+button#closePopup {
+    margin-top: 20px;
+    margin-right: 10px; /* Optional, space between buttons */
+}
+
+/* Confirm Button */
+button#confirmPopup {
+    margin-top: 20px;
+    margin-left: 10px; /* Optional, space between buttons */
+}
+
+
+
+
+
+.table-wrapper {
+    overflow-x: auto;
+    overflow-y: auto;
+    position: relative;
+    max-height: 352px;
+}
+
+table th,
+table td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 4px 8px; /* Decrease padding to reduce height */
+    font-size: 14px; /* Optional: Reduce font size to match the smaller height */
+}
+
+table th {
+    line-height: 1.2; /* Optional: Adjust line-height for header cells */
+}
+
+.column-resizable {
+    cursor: ew-resize;
+}
+
+.column-resizer {
+    background-color: #000; /* Adjust color as needed */
+    position: absolute;
+    cursor: col-resize;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    z-index: 2;
+    right:0;
+}
+#searchInput {
+    height: 30px;
+    border-color: gray;
+}
+
+</style>
+<div class="container" style="margin-top: -22px !important;">
+    <h4 class="text-center text-theme">Corporate Training</h4>
+    <div id="popupModal" class="popup {% if popup_display %}show{% endif %}">
+        <div class="popup-content">
+            <span id="closePopup" class="close-button">&times;</span>
+            <h3 style="color:var(--bs-theme); text-align:center; font-weight:bold;">Work Schedule</h3>
+            
+            <!-- Avatar Image Section -->
+            <div class="avatar-container">
+                <img src="https://www.gravatar.com/avatar/{{ email_hash }}?s=80&d=mp" alt="User Avatar" class="avatar">
+            </div>
+    
+            <p>You have assigned data to review!</p>
+    
+            <button id="cancelPopup" class="btn btn-outline-danger mt-3">Close</button>
+            <button id="confirmPopup" class="btn btn-outline-theme mt-3" 
+                    onclick="confirmAction('{{ row_id }}')">Confirm</button>
+        </div>
+    </div>
+    <!-- Search Bar -->
+    <input type="text" id="searchInput" class="search-bar" placeholder="Search here..." onkeyup="filterTable()">
+    <div id="deleteSpinner" style="display: none; color: orangered; font-weight: bold; text-align: center; font-size:18px;">Deleting...</div>
+    <div id="loadingMessage" style="display: none; color: var(--bs-theme); font-weight: bold; text-align: center; font-size:18px;">
+        Please wait, your information is updating...
+    </div>
+    <div class="card h-100">
+        <div class="card-arrow">
+            <div class="card-arrow-top-left"></div>
+            <div class="card-arrow-top-right"></div>
+            <div class="card-arrow-bottom-left"></div>
+            <div class="card-arrow-bottom-right"></div>
+        </div>
+
+        <div >
+            <form method="POST" id="corporate-form">
+                {% csrf_token %}
+                <div class="table-wrapper">
+                    <table id="dataTable" class="table table-bordered" data-delete-url="{% url 'DjangoHUDApp:corporate_training' %}">
+                        <thead style="background-color:rgba(var(--bs-body-bg-rgb),0.98); position: sticky; top: 0; z-index: 1;">
+                            <tr>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Course Name</th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Trainer Name</th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Date</th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Duration</th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Location</th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Date Of Travel</th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Institutions</th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Participants Count</th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Cost</th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Status
+                                    <select id="StatusFilter" class="form-select" style="height: 23px;  margin: 0; padding: 0 10px;padding-left: 2px; border: none; outline: none; box-shadow: none; line-height: normal; ">
+                                        <option value="">All</option>
+                                        <option value="no_response">No Response</option>
+                                        <option value="wrong_response">Wrong Response</option>
+                                        <option value="callback">Callback</option>
+                                        <option value="initiated">Initiated</option>
+                                        <option value="follow_up">Follow-up</option>
+                                        <option value="demo">Demo</option>
+                                        <option value="closure">Closure</option>
+                                        <option value="rejected">Rejected</option>
+                                        <option value="MOU">MOU</option>
+                                        <option value="Fixed Appointment">Fixed Appointment</option>
+                                        <option value="Presentation">Presentation</option>
+                                        <option value="Presentation Completed">Presentation Completed</option>
+                                    </select>
+                                </th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Feedback
+                                    <select id="FeedbackFilter" class="form-select" style="height: 23px;  margin: 0; padding: 0 10px;padding-left: 2px; border: none; outline: none; box-shadow: none; line-height: normal; ">
+                                        <option value="">All</option>
+                                        <option value="Not Interested">Not Interested</option>
+                                        <option value="Positive">Positive</option>
+                                        <option value="Negative">Negative</option>
+                                        <option value="Later">Later</option>
+                                        <option value="Not Reachable">Not Reachable</option>
+                                    </select>
+                                </th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">
+                                    Assigned To
+                                    <select id="AssignedToFilter" class="form-select" style="height: 23px;  margin: 0; padding: 0 10px;padding-left: 2px; border: none; outline: none; box-shadow: none; line-height: normal; ">
+                                        <option value="">All</option>
+                                        {% for person in assigned_to_values %}
+                                            <option value="{{ person }}">{{ person }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </th>
+                                <th style="padding: 5px 0 0 3px; vertical-align: top; font-size:17px !important;">Action</th>
+                            </tr>
+                        </thead>
+
+
+                        <tbody id="tableBody">
+                            <!-- Display Existing Data -->
+                            {% for item in data %}
+                                <tr  style="margin: 0 !important; padding: 0 !important; height: 25px; line-height: 1.1;"
+                                    class="hover-row 
+                                        {% if item.status == 'callback' %}bg-warning
+                                            {% elif item.status == 'closure' %}bg-info
+                                            {% elif item.status == 'wrong_response' %}bg-wrong
+                                            {% elif item.status == 'initiated' %}bg-ini
+                                            {% elif item.status == 'follow_up' %}bg-follow
+                                            {% elif item.status == 'rejected' %}bg-rej
+                                            {% elif item.status == 'demo' %}bg-demo
+                                            {% elif item.status == 'Fixed Appointment' %}bg-fixed
+                                            {% elif item.status == 'Presentation' %}bg-present
+                                            {% elif item.status == 'Presentation Completed' %}bg-pc
+                                            {% elif item.status == 'no_response' %}bg-wait
+                                            {% elif item.status == 'MOU' %}bg-mou
+                                            {% else %}bg-light{% endif %}" 
+                                    data-id="{{ item.id }}"
+                                >   
+                                    <td contenteditable="true" data-row="{{ forloop.counter0 }}" data-col="0" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">{{ item.course_name }}</td>
+                                    <td contenteditable="true" data-row="{{ forloop.counter0 }}" data-col="1" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">{{ item.trainer_name }}</td>
+                                    <td contenteditable="true" data-row="{{ forloop.counter0 }}" data-col="2" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">{{ item.date }}</td>
+                                    <td contenteditable="true" data-row="{{ forloop.counter0 }}" data-col="3" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">{{ item.duration }}</td>
+                                    <td contenteditable="true" data-row="{{ forloop.counter0 }}" data-col="4" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">{{ item.location }}</td>
+                                    <td contenteditable="true" data-row="{{ forloop.counter0 }}" data-col="5" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">{{ item.date_of_travel }}</td>
+                                    <td contenteditable="true" data-row="{{ forloop.counter0 }}" data-col="6" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">{{ item.institutions }}</td>
+                                    <td contenteditable="true" data-row="{{ forloop.counter0 }}" data-col="7" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">{{ item.participants_count }}</td>
+                                    <td contenteditable="true" data-row="{{ forloop.counter0 }}" data-col="8" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">{{ item.cost }}</td>
+                                    <td contenteditable="true" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">
+                                        <select name="status_{{ forloop.counter0 }}" class="form-select" data-row="{{ forloop.counter0 }}" data-col="9"  style="border: none; outline: none; box-shadow: none; height: 18px; padding: 0; margin: 0; line-height: 18px; "required>
+                                            <option value="no_response" {% if item.status == "no_response" %}selected{% endif %}>No Response</option>
+                                            <option value="wrong_response" {% if item.status == "wrong_response" %}selected{% endif %}>Wrong Response</option>
+                                            <option value="callback" {% if item.status == "callback" %}selected{% endif %}>Callback</option>
+                                            <option value="initiated" {% if item.status == "initiated" %}selected{% endif %}>Initiated</option>
+                                            <option value="follow_up" {% if item.status == "follow_up" %}selected{% endif %}>Follow-up</option>
+                                            <option value="demo" {% if item.status == "demo" %}selected{% endif %}>Demo</option>
+                                            <option value="closure" {% if item.status == "closure" %}selected{% endif %}>Closure</option>
+                                            <option value="rejected" {% if item.status == "rejected" %}selected{% endif %}>Rejected</option>
+                                            <option value="MOU" {% if item.status == "MOU" %}selected{% endif %}>MOU</option>
+                                            <option value="Fixed Appointment" {% if item.status == "Fixed Appointment" %}selected{% endif %}>Fixed Appointment</option>
+                                            <option value="Presentation" {% if item.status == "Presentation" %}selected{% endif %}>Presentation</option>
+                                            <option value="Presentation Completed" {% if item.status == "Presentation Completed" %}selected{% endif %}>Presentation Completed</option>
+                                        </select>
+                                    </td>
+                                    <td contenteditable="true" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">
+                                        <select name="feedback_{{ forloop.counter0 }}" class="form-select" data-row="{{ forloop.counter0 }}" data-col="10" style="border: none; outline: none; box-shadow: none; height: 18px; padding: 0; margin: 0; line-height: 18px; " required>
+                                            <option value="Not Interested" {% if item.feedback == "Not Interested" %}selected{% endif %}>Not Interested</option>
+                                            <option value="Positive" {% if item.feedback == "Positive" %}selected{% endif %}>Positive</option>
+                                            <option value="Negative" {% if item.feedback == "Negative" %}selected{% endif %}>Negative</option>
+                                            <option value="Later" {% if item.feedback == "Later" %}selected{% endif %}>Later</option>
+                                            <option value="Not Reachable" {% if item.feedback == "Not Reachable" %}selected{% endif %}>Not Reachable</option>
+                                        </select>
+                                    </td>
+                                    <td contenteditable="true" style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">
+                                        <select name="assigned_to" class="form-select" data-row="{{ forloop.counter0 }}" data-col="19" style="border: none; outline: none; box-shadow: none;  height: 18px; padding: 0; margin: 0; line-height: 18px; " >
+                                            <option value="">Select Assignee</option>
+                                            {% for person in assigned_to_values %}
+                                                <option value="{{ person }}" {% if item.assigned_to == person %}selected{% endif %}>{{ person }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+                                    <td style="margin: 0 !important; padding: 1px 3px !important; height: 25px;">
+                                        <button class="delete-btn btn btn-theme" data-row-index="{{ forloop.counter }}" style="padding-top: 0px; padding-bottom: 0px; height: 20px;">Delete</button>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="12" class="text-center text-theme">No data available</td>
+                            </tr>
+                            {% endfor %}
+                    
+                            <!-- Data Entry Row -->
+                            <tr>
+                                <td><input type="text" name="course_name" class="form-control" value="{{ course_name }}" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required></td>
+                                <td><input type="text" name="trainer_name" class="form-control" value="{{ trainer_name }}" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required></td>
+                                <td><input type="date" name="date" class="form-control" value="{{ date }}" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required></td>
+                                <td><input type="time" name="duration" class="form-control" value="{{ duration }}" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required></td>
+                                <td><input type="text" name="location" class="form-control" value="{{ location }}" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required></td>
+                                <td>
+                                    <input type="date" id="date_of_travel" name="date_of_travel" class="form-control" value="{{ date_of_travel }}" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required>
+                                </td>
+                                <td><input type="text" name="institutions" class="form-control" value="{{ institutions }}" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required></td>
+                                <td><input type="number" name="participants_count" class="form-control" value="{{ participants_count }}" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required></td>
+                                <td><input type="number" name="cost" class="form-control" value="{{ cost }}" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required></td>
+                                <td>
+                                    <select id="status" name="status" class="form-select" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required>
+                                        <option value="no_response" {% if status == "no_response" %}selected{% endif %}>No Response</option>
+                                        <option value="wrong_response" {% if status == "wrong_response" %}selected{% endif %}>Wrong Response</option>
+                                        <option value="callback" {% if status == "callback" %}selected{% endif %}>Callback</option>
+                                        <option value="initiated" {% if status == "initiated" %}selected{% endif %}>Initiated</option>
+                                        <option value="follow_up" {% if status == "follow_up" %}selected{% endif %}>Follow-up</option>
+                                        <option value="demo" {% if status == "demo" %}selected{% endif %}>Demo</option>
+                                        <option value="closure" {% if status == "closure" %}selected{% endif %}>Closure</option>
+                                        <option value="rejected" {% if status == "rejected" %}selected{% endif %}>Rejected</option>
+                                        <option value="MOU" {% if status == "MOU" %}selected{% endif %}>MOU</option>
+                                        <option value="Fixed Appointment" {% if status == "Fixed Appointment" %}selected{% endif %}>Fixed Appointment</option>
+                                        <option value="Presentation" {% if status == "Presentation" %}selected{% endif %}>Presentation</option>
+                                        <option value="Presentation Completed" {% if status == "Presentation Completed" %}selected{% endif %}>Presentation Completed</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select id="feedback" name="feedback" class="form-select" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;" required>
+                                        <option value="Not Interested" {% if feedback == "Not Interested" %}selected{% endif %}>Not Interested</option>
+                                        <option value="Positive" {% if feedback == "Positive" %}selected{% endif %}>Positive</option>
+                                        <option value="Negative" {% if feedback == "Negative" %}selected{% endif %}>Negative</option>
+                                        <option value="Later" {% if feedback == "Later" %}selected{% endif %}>Later</option>
+                                        <option value="Not Reachable" {% if feedback == "Not Reachable" %}selected{% endif %}>Not Reachable</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select" id="assigned_to" name="assigned_to" style="margin: 0 !important; padding: 1px 3px !important; height: 31px;">
+                                        <option value="">Select Assignee</option>
+                                        {% for person in assigned_to_values %}
+                                            <option value="{{ person }}" {% if person == assigned_to %}selected{% endif %}>{{ person }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                            </tr>
+                            <!-- Add Data Button -->
+                    
+                        </tbody>
+                    
+                    </table>
+                      
+                </div>
+                <p></p>
+                <div>
+                    
+                            <button type="submit" class="btn btn-outline-theme" style="font-weight:bold; font-size:15px; width:195px;">Submit</button>
+                        
+                    
+                </div>              
+            </form>
+        </div>
+    </div>
+    <!-- Bottom Navigation Tabs 
+    <div class="nav nav-tabs">
+        <div class="nav-item">
+            <a class="nav-link text-theme outline-theme" id="tab-1" href="/organization-data/" style="font-weight:bold;">Campus Training</a>
+        </div>
+        <div class="nav-item">
+            <a class="nav-link text-theme outline-theme" id="tab-2" href="/training-data/" style="font-weight:bold;">Lateral Training</a>
+        </div>
+        <div class="nav-item">
+            <a class="nav-link active text-theme outline-theme" id="tab-3" href="/corporate_training/" style="font-weight:bold; box-shadow: 2px 2px 5px #a6a49f;">Corporate Training</a>
+        </div>
+        <div class="nav-item">
+            <a class="nav-link text-theme outline-theme" id="tab-4" href="/placement-training/" style="font-weight:bold;">Placement Training</a>
+        </div>
+    </div>-->
+</div>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const searchInput = document.getElementById("searchInput");
+        const tableBody = document.getElementById("tableBody");
+        const tableHeaders = Array.from(document.querySelectorAll("th"));
+    
+        // Store the original rows for filtering and sorting
+        let originalRows = Array.from(tableBody.querySelectorAll("tr"));
+        let lastSortedColumnIndex = null;
+        let sortDirections = Array(tableHeaders.length).fill(false); // false = ascending, true = descending
+    
+        // Function to update the table rows
+        function updateTable(rows) {
+            tableBody.innerHTML = "";
+            if (rows.length > 0) {
+                rows.forEach(row => tableBody.appendChild(row));
+            } else {
+                const noDataRow = document.createElement("tr");
+                noDataRow.innerHTML = "<td colspan='16' class='text-center'>No results found</td>";
+                tableBody.appendChild(noDataRow);
+            }
+        }
+    
+        // Function to sort table rows by a specific column
+        function sortTable(columnIndex) {
+            // Check if search input is empty; if so, prevent sorting
+            const searchValue = searchInput.value.trim();
+            if (!searchValue) return; // Exit if no search is performed
+    
+            // Get the currently displayed rows (filtered rows)
+            const rows = Array.from(tableBody.querySelectorAll("tr"));
+            const reverse = sortDirections[columnIndex]; // Current sort direction
+    
+            const sortedRows = rows.sort((a, b) => {
+                const cellA = a.cells[columnIndex]?.textContent.trim().toLowerCase() || "";
+                const cellB = b.cells[columnIndex]?.textContent.trim().toLowerCase() || "";
+    
+                if (cellA < cellB) return reverse ? 1 : -1;
+                if (cellA > cellB) return reverse ? -1 : 1;
+                return 0;
+            });
+    
+            // Toggle sort direction
+            sortDirections[columnIndex] = !reverse;
+            lastSortedColumnIndex = columnIndex;
+    
+            updateTable(sortedRows);
+        }
+    
+        // Function to filter rows based on search input
+        function filterTable() {
+            const searchValue = searchInput.value.toLowerCase().trim();
+    
+            // Filter rows from the original list
+            const filteredRows = originalRows.filter(row => {
+                const rowText = Array.from(row.cells)
+                    .map(cell => cell.textContent.toLowerCase())
+                    .join(" ");
+                return rowText.includes(searchValue);
+            });
+    
+            // Apply sorting to filtered rows if a column has been sorted
+            if (lastSortedColumnIndex !== null) {
+                const reverse = sortDirections[lastSortedColumnIndex];
+                filteredRows.sort((a, b) => {
+                    const cellA = a.cells[lastSortedColumnIndex]?.textContent.trim().toLowerCase() || "";
+                    const cellB = b.cells[lastSortedColumnIndex]?.textContent.trim().toLowerCase() || "";
+    
+                    if (cellA < cellB) return reverse ? 1 : -1;
+                    if (cellA > cellB) return reverse ? -1 : 1;
+                    return 0;
+                });
+            }
+    
+            updateTable(filteredRows);
+        }
+    
+        // Attach event listeners for sorting columns
+        tableHeaders.forEach((th, index) => {
+            th.addEventListener("click", function () {
+                sortTable(index);
+            });
+        });
+    
+        // Attach event listener for search input
+        searchInput.addEventListener("input", filterTable);
+    
+        // Initial load
+        updateTable(originalRows);
+    });
+
+    //================ Auto-Save Method =============================
+    document.addEventListener("DOMContentLoaded", function () {
+        const table = document.querySelector("#dataTable");
+        const loadingMessage = document.getElementById("loadingMessage");
+        const deleteSpinner = document.getElementById("deleteSpinner"); // Renamed spinner for delete action
+    
+        // Helper function to get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== "") {
+                const cookies = document.cookie.split(";").map(cookie => cookie.trim());
+                cookies.forEach(cookie => {
+                    if (cookie.startsWith(`${name}=`)) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    }
+                });
+            }
+            return cookieValue;
+        }
+    
+        const csrfToken = getCookie("csrftoken");
+    
+        // Debounce function
+        function debounce(func, delay) {
+            let timeout;
+            return function (...args) {
+                const context = this;
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(context, args), delay);
+            };
+        }
+    
+        /*// Auto-Save Functionality
+        document.querySelectorAll("#dataTable td[contenteditable='true']").forEach(cell => {
+            const handleAutoSave = debounce(function () {
+                const value = this.innerText.trim();
+                const colIndex = parseInt(this.dataset.col, 10); // Column index
+                const id = this.closest("tr").dataset.id; // Row ID
+    
+                if (!id || isNaN(colIndex)) {
+                    console.error("Invalid ID or column index");
+                    return;
+                }
+    
+                // Display loading spinner for auto-save
+                loadingMessage.style.display = "block";
+                this.classList.add("loading");
+    
+                // Auto-save request
+                fetch("/corporate_training/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": csrfToken,
+                    },
+                    body: JSON.stringify({ action: "autosave", id, col_index: colIndex, value })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log("Auto-save successful:", data.message);
+                    } else {
+                        alert(`Error auto-saving data: ${data.message}`);
+                    }
+                })
+                .catch(error => console.error("Auto-save request failed:", error))
+                .finally(() => {
+                    // Hide spinner after auto-save
+                    loadingMessage.style.display = "none";
+                    this.classList.remove("loading");
+                });
+            }, 1000); // 1-second debounce delay
+    
+            // Attach event listener with debounce
+            cell.addEventListener("input", handleAutoSave);
+        });*/
+
+        document.querySelectorAll("#dataTable td[contenteditable='true'], #dataTable select").forEach(element => {
+            const handleAutoSave = debounce(function () {
+                let value;
+                const colIndex = parseInt(this.dataset.col, 10); // Column index
+                const id = this.closest("tr").dataset.id; // Row ID
+        
+                // Determine value based on the element type
+                if (this.tagName === "SELECT") {
+                    value = this.options[this.selectedIndex].value; // Get the selected value
+                } else {
+                    value = this.innerText.trim(); // Get the text value for editable cells
+                }
+        
+                if (!id || isNaN(colIndex)) {
+                    console.error("Invalid ID or column index");
+                    return;
+                }
+        
+                // Display loading spinner for auto-save
+                loadingMessage.style.display = "block";
+                this.classList.add("loading");
+        
+                // Auto-save request
+                fetch("/corporate_training/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": csrfToken,
+                    },
+                    body: JSON.stringify({ action: "autosave", id, col_index: colIndex, value })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            console.log("Auto-save successful:", data.message);
+                        } else {
+                            alert(`Error auto-saving data: ${data.message}`);
+                        }
+                    })
+                    .catch(error => console.error("Auto-save request failed:", error))
+                    .finally(() => {
+                        // Hide spinner after auto-save
+                        loadingMessage.style.display = "none";
+                        this.classList.remove("loading");
+                    });
+            }, 1000); // 1-second debounce delay
+        
+            // Attach event listener with debounce
+            if (element.tagName === "SELECT") {
+                element.addEventListener("change", handleAutoSave); // For dropdowns, use 'change' event
+            } else {
+                element.addEventListener("input", handleAutoSave); // For contenteditable cells, use 'input' event
+            }
+        });
+    
+        // Row Deletion
+        table.addEventListener("click", function (e) {
+            if (e.target.classList.contains("delete-btn")) {
+                const row = e.target.closest("tr");
+                const id = row ? row.dataset.id : null; // Make sure `id` exists
+    
+                if (!id) {
+                    console.error("ID not found for deletion");
+                    return;
+                }
+    
+                // Confirm deletion
+                if (confirm("Are you sure you want to delete this row?")) {
+                    // Show the delete spinner
+                    deleteSpinner.style.display = "block"; // Show delete spinner
+                    row.classList.add("loading"); // Add loading class to row
+    
+                    // Send delete request
+                    fetch("/corporate_training/", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-Requested-With": "XMLHttpRequest",
+                            "X-CSRFToken": csrfToken,
+                        },
+                        body: JSON.stringify({ action: "delete", id })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Remove the row from the table
+                            row.remove();
+                        } else {
+                            alert(`Error deleting row: ${data.message}`);
+                        }
+                    })
+                    .catch(error => alert(`Request failed: ${error}`))
+                    .finally(() => {
+                        // Hide the delete spinner and remove row loading
+                        deleteSpinner.style.display = "none"; // Hide spinner
+                        row.classList.remove("loading"); // Remove loading class from row
+                    });
+                }
+            }
+        });
+    });
+    
+
+       // Theme switcher for light and dark mode
+document.querySelectorAll('.app-theme-mode-link').forEach(link => {
+    link.addEventListener('click', function() {
+        const themeMode = this.getAttribute('data-theme-mode');
+        document.body.setAttribute('data-theme', themeMode); // Set the theme on the body
+    });
+});
+
+    // ================== Popup Buttons ===============================
+    // Get the popup and close button elements
+    const popup = document.getElementById('popupModal');
+    const closeButton = document.getElementById('closePopup');
+    const cancelButton = document.getElementById('cancelPopup');
+
+    // Close the popup when the close button (×) is clicked
+    closeButton.addEventListener('click', function() {
+        popup.classList.remove('show');
+    });
+
+    // Close the popup when the "Close" button is clicked
+    cancelButton.addEventListener('click', function() {
+        popup.classList.remove('show');
+    });
+
+
+//=========================== Popup Function ====================================
+    function confirmAction(rowId) {
+        fetch('/update-column4/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                row_id: rowId,
+                column: 21,   // Column to update
+                value: 'yes'  // New value
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Spreadsheet updated successfully!');
+                document.getElementById("popupModal").classList.remove("show");
+            } else {
+                alert('Failed to update spreadsheet.');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred.');
+        });
+    }
+
+
+//============================= Dropdown status ==============================
+document.addEventListener('DOMContentLoaded', function() {
+    const statusDropdowns = document.querySelectorAll('.status-dropdown');
+
+    statusDropdowns.forEach(function(dropdown) {
+        dropdown.addEventListener('change', function() {
+            const rowIndex = dropdown.getAttribute('data-row');
+            const currentDateTimeInput = document.querySelector(`.current-datetime[data-row="${rowIndex}"]`);
+
+            // Check if the selected status requires a date and time to be stored
+            if (['callback', 'initiated', 'follow_up'].includes(dropdown.value)) {
+                const currentDateTime = new Date().toLocaleString(); // Get the current date and time in local format
+                currentDateTimeInput.value = currentDateTime; // Store the current date and time in the input field
+            } else {
+                currentDateTimeInput.value = ''; // Clear the value if the status doesn't require it
+            }
+        });
+    });
+});
+
+
+//============================= Table Expansion ==============================
+$(document).ready(function() {
+    var isResizing = false;
+    var lastX;
+    var columnIndex;
+    
+    // Create a resizer for each column
+    $('table th').each(function(index) {
+        var resizer = $('<div class="column-resizer"></div>');
+        $(this).append(resizer);
+        
+        resizer.on('mousedown', function(e) {
+            isResizing = true;
+            columnIndex = index;
+            lastX = e.pageX;
+            resizer.addClass('resizing');
+        });
+    });
+
+    // Handle column resizing on mousemove
+    $(document).mousemove(function(e) {
+        if (isResizing) {
+            var deltaX = e.pageX - lastX;
+            lastX = e.pageX;
+
+            var col = $('table tr').find('th').eq(columnIndex);
+            var newWidth = col.width() + deltaX;
+
+            if (newWidth > 50) { // Minimum width for columns
+                col.width(newWidth);
+                $('table td').eq(columnIndex).width(newWidth);
+            }
+        }
+    });
+
+    // Stop resizing on mouseup
+    $(document).mouseup(function() {
+        isResizing = false;
+        $('.column-resizer').removeClass('resizing');
+    });
+});
+
+</script>
+
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const assignedToFilter = document.getElementById("AssignedToFilter");
+        const statusFilter = document.getElementById("StatusFilter");
+        const feedbackFilter = document.getElementById("FeedbackFilter");
+        const tableBody = document.getElementById("tableBody");
+
+        function applyFilters() {
+            const assignedToValue = assignedToFilter.value.toLowerCase();
+            const statusValue = statusFilter.value.toLowerCase();
+            const feedbackValue = feedbackFilter.value.toLowerCase();
+
+            // Loop through all table rows
+            Array.from(tableBody.rows).forEach(row => {
+                const assignedToCell = row.querySelector("select[name='assigned_to']");
+                const statusCell = row.querySelector("select[name^='status_']");
+                const feedbackCell = row.querySelector("select[name^='feedback_']");
+
+                const matchesAssignedTo = !assignedToValue || (assignedToCell && assignedToCell.value.toLowerCase() === assignedToValue);
+                const matchesStatus = !statusValue || (statusCell && statusCell.value.toLowerCase() === statusValue);
+                const matchesFeedback = !feedbackValue || (feedbackCell && feedbackCell.value.toLowerCase() === feedbackValue);
+
+                // Show row if all filters match
+                if (matchesAssignedTo && matchesStatus && matchesFeedback) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            });
+        }
+
+        // Attach event listeners to all filters
+        assignedToFilter.addEventListener("change", applyFilters);
+        statusFilter.addEventListener("change", applyFilters);
+        feedbackFilter.addEventListener("change", applyFilters);
+    });
+</script>
+
+
+
+{% endblock %}
+
+

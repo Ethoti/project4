@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Working Days Form{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="text-center mb-4">Calculate Working Days and Holidays</h1>
+    <form id="workingDaysForm" action="" method="POST">
+        {% csrf_token %}
+        <div class="row mb-3">
+            <label for="month" class="col-sm-2 col-form-label">Select Month</label>
+            <div class="col-sm-10">
+                <select class="form-select" id="month" name="month" required>
+                    <option value="" disabled selected>Select Month</option>
+                    <option value="1">January</option>
+                    <option value="2">February</option>
+                    <option value="3">March</option>
+                    <option value="4">April</option>
+                    <option value="5">May</option>
+                    <option value="6">June</option>
+                    <option value="7">July</option>
+                    <option value="8">August</option>
+                    <option value="9">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                </select>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <label for="year" class="col-sm-2 col-form-label">Enter Year</label>
+            <div class="col-sm-10">
+                <input type="number" class="form-control" id="year" name="year" placeholder="Enter Year (e.g., 2025)" required>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <label for="holidays" class="col-sm-2 col-form-label">Local/Govt. Holidays</label>
+            <div class="col-sm-10">
+                <input type="text" class="form-control" id="holidays" name="holidays" placeholder="Select holidays" readonly>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col text-center">
+                <button type="submit" class="btn btn-theme">Calculate</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Results Section -->
+    {% if result %}
+    <div class="mt-4">
+        <h3>Results:</h3>
+        <ul class="list-group">
+            <li class="list-group-item"><strong>Month:</strong> {{ month }}</li>
+            <li class="list-group-item"><strong>Year:</strong> {{ year }}</li>
+            <li class="list-group-item"><strong>Total Days:</strong> {{ total_days }}</li>
+            <li class="list-group-item"><strong>Working Days:</strong> {{ working_days }}</li>
+            <li class="list-group-item"><strong>Holidays:</strong> {{ holidays }}</li>
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Include Flatpickr -->
+<link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        flatpickr("#holidays", {
+            mode: "multiple", // Allow multiple date selection
+            dateFormat: "Y-m-d" // Match the format "YYYY-MM-DD" for backend compatibility
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,341 @@
+<!-- BEGIN #sidebar -->
+{% load custom_filters %}
+
+<div id="sidebar" class="app-sidebar">
+    <!-- BEGIN scrollbar -->
+    <div class="app-sidebar-content" data-scrollbar="true" data-height="100%">
+        <!-- BEGIN menu -->
+        <div class="menu">
+            {% for menu in sidebar_menu %}
+                {% if menu.is_header %}
+                    <div class="menu-header">{{ menu.text }}</div>
+                {% elif menu.is_divider %}
+                    <div class="menu-divider"></div>
+                {% else %}
+                    <div class="menu-item {% if menu.children %} has-sub {% endif %} {% if menu.is_active %} active {% endif %}">
+                        <a href="{{ menu.url }}" class="menu-link">
+                            <span class="menu-icon"><i class="{{ menu.icon }}"></i></span>
+                            <span class="menu-text">{{ menu.text }}</span>
+                            {% if menu.children %}
+                                <span class="menu-caret"><b class="caret"></b></span>
+                            {% endif %}
+                        </a>
+                        {% if menu.children %}
+                            <div class="menu-submenu">
+                                {% for children in menu.children %}
+                                    <div class="menu-item {% if children.is_active %} active {% endif %}">
+                                        <a href="{{ children.url }}" class="menu-link">
+                                            <span class="menu-text">{{ children.text }}</span>
+                                        </a>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %} 
+            <!-- Dashboard Section -->
+            <div class="menu-item form-section">
+                {% if current_user_role == "User" %}
+                    <a href="/index/" class="menu-link">
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Dashboard</span>
+                    </a>
+                {% elif current_user_role == "Manager" %}
+                    <a href="/index/manager/" class="menu-link">
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Dashboard</span>
+                    </a>
+                {% elif current_user_role == "Co-ordinator" %}
+                    <a href="/index/coordinator/" class="menu-link">
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Dashboard</span>
+                    </a>
+                {% elif current_user_role == "Superadmin" %}
+                    <a href="/index/superadmin/" class="menu-link">
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Dashboard</span>
+                    </a>
+                {% endif %}
+            </div>
+            <!-- Profile Section -->
+            <div class="menu-item has-sub form-section">
+                <a href="#" class="menu-link">
+                    {% if current_user_role == "Superadmin" %}
+                        <span class="menu-icon"><i class="bi bi-people"></i></span>
+                        <span class="menu-text">Profile</span>
+                        <span class="menu-caret"><b class="caret"></b></span>
+                    {% endif %}
+                </a>
+
+                <div class="menu-submenu">
+                    <!-- Show menu items only if the role is NOT "User" -->
+                    {% if current_user_role == "Superadmin" %}
+                        <div class="menu-item">
+                            <a href="/profile/add/" class="menu-link">
+                                <span class="menu-text">Profile Add</span>
+                            </a>
+                        </div>
+                        <div class="menu-item">
+                            <a href="/profile/update/" class="menu-link">
+                                <span class="menu-text">Profile Update</span>
+                            </a>
+                        </div>
+                        <div class="menu-item">
+                            <a href="/profile/delete/" class="menu-link">
+                                <span class="menu-text">Profile Delete</span>
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            <!-- Super Admin manage access Section -->
+            <div class="menu-item form-section">
+                {% if current_user_role == "Superadmin" %}
+                    <a href="/access/assign/" class="menu-link">
+                        <span class="menu-icon"><i class="bi bi-people"></i></span>
+                        <span class="menu-text">Manage Access</span>
+                    </a>
+                {% endif %}
+            </div>
+            <div class="menu-item form-section">
+                {% if current_user_role == "Superadmin" %}
+                    <a href="/interview/schedule/" class="menu-link">
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Interview Schedule</span>
+                    </a>
+                {% endif %}
+            </div>
+            <div class="menu-item form-section">
+                {% if current_user_role == "Superadmin" %}
+                    <a href="/interview-list/" class="menu-link">
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Interview Process</span>
+                    </a>
+                {% endif %}
+            </div>
+            <!-- co-ordinate Section 
+            <div class="menu-item form-section">
+                {% if current_user_role == "Co-ordinator" %}
+                    <a href="#" class="menu-link">
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Invoice Forms</span>
+                    </a>
+                {% endif %}
+            </div>-->
+            <!-- Forms Section sidebar for user and manager -->
+            <div class="menu-item form-section">
+                {% if currents_user_role == "User" or currents_user_role == "Manager" or currents_user_role == "Superadmin" or currents_user_role == "Co-ordinator" %}
+                    <a href="/payroll/" class="menu-link">
+                        <span class="menu-icon"><i class="bi bi-people"></i></span>
+                        <span class="menu-text">Payroll</span>
+                    </a>
+                {% endif %}
+            </div>
+            <div class="menu-item has-sub form-section">
+                <a href="#" class="menu-link">
+                    {% if currents_user_role == "User" or currents_user_role == "Manager" or currents_user_role == "Superadmin" or currents_user_role == "Co-ordinator"    %}
+                        {% if currents_user_filter.campus_training or currents_user_filter.placement_training or currents_user_filter.lateral_training or currents_user_filter.corporate_training %}
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Calling Tracker</span>
+                        <span class="menu-caret"><b class="caret"></b></span>
+                        {% endif %}
+                    {% endif %}
+                </a>
+
+                <div class="menu-submenu">
+                    {% comment %} {"placement_training": true, "campus_training": false, "lateral_training": true, "corporate_training": false} {% endcomment %}
+                    <!-- Show menu items only if the role is "User" -->
+                    {% if currents_user_role == "User" or currents_user_role == "Manager" or currents_user_role == "Superadmin" or currents_user_role == "Co-ordinator" %}
+                        {% if currents_user_filter.placement_training or currents_user_role == "Superadmin" %}
+                            <div class="menu-item">
+                                <a href="/placement-training/" class="menu-link">
+                                    <span class="menu-text">Placement Training</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                        
+                        {% if currents_user_filter.campus_training or currents_user_role == "Superadmin" %}
+                            <div class="menu-item">
+                                <a href="/organization-data/" class="menu-link">
+                                    <span class="menu-text">Campus Training</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                        
+                        {% if currents_user_filter.lateral_training or currents_user_role == "Superadmin"%}
+                            <div class="menu-item">
+                                <a href="/training-data/" class="menu-link">
+                                    <span class="menu-text">Lateral Training</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                        
+                        {% if currents_user_filter.corporate_training or currents_user_role == "Superadmin" %}
+                            <div class="menu-item">
+                                <a href="/corporate_training/" class="menu-link">
+                                    <span class="menu-text">Corporate Training</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            <!-- invoice Section -->
+            <div class="menu-item has-sub form-section">
+                <a href="#" class="menu-link">
+                    {% if  current_user_role == "Co-ordinator" or current_user_role == "Manager"  %}
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Expenses</span>
+                        <span class="menu-caret"><b class="caret"></b></span>
+                    {% endif %}
+                </a>
+
+                <div class="menu-submenu">
+                    <!-- Show menu items only if the role is NOT "User" -->
+                    {% if  current_user_role == "Co-ordinator" or current_user_role == "Manager" %}
+                        <!--<div class="menu-item">
+                            <a href="/profile/add/" class="menu-link">
+                                <span class="menu-text">College Invoice</span>
+                            </a>
+                        </div>
+                        <div class="menu-item">
+                            <a href="/profile/update/" class="menu-link">
+                                <span class="menu-text">Trainer Invoice</span>
+                            </a>
+                        </div>-->
+                        <div class="menu-item">
+                            <a href="/add_expenses/" class="menu-link">
+                                <span class="menu-text">Add Expenses</span>
+                            </a>
+                        </div>
+
+                        <div class="menu-item">
+                            <a href="/expenses_list/" class="menu-link">
+                                <span class="menu-text">Expenses List</span>
+                            </a>
+                        </div>
+                        
+                    {% endif %}
+                </div>
+            </div>
+            
+            
+
+            <div class="menu-item has-sub form-section">
+                <a href="#" class="menu-link">
+                    {% if  current_user_role == "Superadmin"  %}
+                        <span class="menu-icon"><i class="bi bi-pen"></i></span>
+                        <span class="menu-text">Invoice</span>
+                        <span class="menu-caret"><b class="caret"></b></span>
+                    {% endif %}
+                </a>
+
+                <div class="menu-submenu">
+                    <!-- Show menu items only if the role is NOT "User" -->
+                    {% if  current_user_role == "Superadmin" %}
+                        <div class="menu-item">
+                            <a href="/add_college_invoice/" class="menu-link">
+                                <span class="menu-text">College Invoice</span>
+                            </a>
+                        </div>
+                        <div class="menu-item">
+                            <a href="/add_trainers_invoice/" class="menu-link">
+                                <span class="menu-text">Trainer Invoice</span>
+                            </a>
+                        </div>
+                        
+                        
+                    {% endif %}
+                </div>                
+            </div>
+
+            
+
+            <div class="p-3 px-4 mt-auto">
+                <a href="../../documentation/index.html" class="btn d-block btn-outline-theme">
+                    <i class="fa fa-code-branch me-2 ms-n2 opacity-5"></i> Documentation
+                </a>
+            </div> 
+        </div>
+        <!-- END menu -->  
+    </div>
+    <!-- END scrollbar -->
+</div>
+<!-- END #sidebar -->
+
+<!-- BEGIN mobile-sidebar-backdrop -->
+<button class="app-sidebar-mobile-backdrop" data-toggle-target=".app" data-toggle-class="app-sidebar-mobile-toggled"></button>
+<!-- END mobile-sidebar-backdrop -->
+
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+      console.log("DOM fully loaded and parsed");
+  
+      const appContainer = document.querySelector(".app");
+      const menuItems = document.querySelectorAll(".menu-item > .menu-link");
+  
+      // Define URLs that should trigger sidebar collapse
+      const collapseUrls = [
+          "/profile/add/",
+          "/profile/update/",
+          "/profile/delete/",
+          "/access/assign/",
+          "/interview/schedule/",
+          "/interview-list/",
+          "/payroll/",
+          "/placement-training/",
+          "/organization-data/",
+          "/training-data/",
+          "/corporate_training/",
+          "/add_expenses/",
+          "/expenses_list/",
+          "/add_college_invoice/",
+          "/add_trainers_invoice/"
+  
+      ];
+  
+      // Define URLs that should keep sidebar expanded
+      const expandUrls = ["/profile/"];
+  
+      menuItems.forEach((menuItem) => {
+          console.log("Adding event listener to menu item:", menuItem.textContent.trim());
+  
+          menuItem.addEventListener("click", function (event) {
+              console.log("Menu item clicked:", this.textContent.trim());
+  
+              const parentItem = this.parentElement;
+              const hasSubmenu = parentItem.classList.contains("has-sub");
+              const menuHref = this.getAttribute("href");
+  
+              if (hasSubmenu) {
+                  console.log("Submenu found, toggling active state...");
+                  parentItem.classList.toggle("active");
+              }
+  
+              // Check if the clicked menu item URL matches collapse or expand conditions
+              if (collapseUrls.includes(menuHref)) {
+                  console.log(`Collapsing sidebar for URL: ${menuHref}`);
+                  appContainer.classList.add("app-sidebar-collapsed");
+              } else if (expandUrls.includes(menuHref)) {
+                  console.log(`Expanding sidebar for URL: ${menuHref}`);
+                  appContainer.classList.remove("app-sidebar-collapsed");
+              }
+          });
+      });
+  
+      // Ensure sidebar state is set correctly on page load based on current URL
+      const currentPath = window.location.pathname;
+      console.log("Current URL Path:", currentPath);
+  
+      if (collapseUrls.includes(currentPath)) {
+          console.log("Collapsing sidebar on page load...");
+          appContainer.classList.add("app-sidebar-collapsed");
+      } else if (expandUrls.includes(currentPath)) {
+          console.log("Expanding sidebar on page load...");
+          appContainer.classList.remove("app-sidebar-collapsed");
+      }
+  });
+  
+  </script>

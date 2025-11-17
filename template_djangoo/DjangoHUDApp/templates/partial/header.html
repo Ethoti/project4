@@ -1,0 +1,612 @@
+
+<!-- BEGIN #header -->
+{% load notification_filters %}
+
+<style>
+
+	.menu-text {
+		color: var(--bs-theme); /* Change to your desired color */
+		font-weight: bold; /* Optional for styling */
+	}
+
+	.notification-message {
+		max-width: 100%;
+		overflow-wrap: break-word;  /* Breaks long words into the next line */
+		word-wrap: break-word; /* Breaks long words if necessary */
+		white-space: normal; /* Allows the text to wrap to the next line */
+	}
+
+	.notification-list {
+		display: none; /* Initially hidden */
+		position: absolute;
+		top: 40px;
+		right: 20px;
+		background-color: #fff;
+		border: 1px solid #ddd;
+		padding: 10px;
+		box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+	}
+	
+	.bell-icon {
+		cursor: pointer;
+	}
+	
+	.notification-list ul {
+		list-style-type: none;
+		margin: 0;
+		padding: 0;
+	}
+	
+	.notification-list li {
+		padding: 5px;
+	}
+	
+	.bell-icon:hover + .notification-list {
+		display: block; /* Show the notification on hover */
+	}
+	
+	.query-box {
+		border: 1px solid #ccc;
+		padding: 10px;
+		border-radius: 5px;
+		background-color: #f9f9f9;
+		position: relative; /* Create a stacking context for z-index */
+		overflow: hidden; /* Ensure no content escapes the box */
+	}
+	
+	.query-textarea {
+		width: 100%;
+		height: 60px;
+		resize: none;
+		padding: 8px; /* Ensure proper padding for text visibility */
+		border-radius: 5px;
+		border: 1px solid #ddd;
+		{% comment %} color: black; /* Text color inside textarea */ {% endcomment %}
+		background-color: #fff;
+		position: relative;
+		z-index: 2; /* Ensure it stays above the query box */
+		line-height: 1.5; /* Maintain proper text spacing */
+		overflow: visible; /* Prevent text clipping */
+		box-sizing: border-box; /* Ensure padding doesn’t affect layout */
+	}
+	
+	.query-textarea:focus {
+		outline: none; /* Remove the default focus outline */
+		border-color: #007bff; /* Highlight border when focused */
+		z-index: 3; /* Bring the text area to the top */
+		position: relative; /* Ensure it maintains its stacking context */
+		background-color: #f8f9fa; /* Slight color change to indicate focus */
+	}
+	
+	.query-box .btn {
+		float: right;
+		z-index: 1; /* Lower z-index for button */
+	}
+	
+	/* NEW FIX FOR TEXT VISIBILITY */
+	.query-textarea::placeholder {
+		opacity: 0; /* Hide placeholder text on focus */
+	}
+	
+	.query-textarea:focus::placeholder {
+		opacity: 0; /* Ensure placeholder stays hidden on focus */
+	}
+	
+	/* Add a specific rule to keep text visible */
+	.query-textarea:focus,
+	.query-textarea:focus-visible {
+		overflow: visible;
+		{% comment %} color: black; {% endcomment %}
+		z-index: 3; /* Ensure focus state is above everything */
+	}
+	.query-textarea {
+		transition: none; /* Temporarily disable transitions */
+		animation: none; /* Temporarily disable animations */
+	}
+	
+	
+</style>
+	
+<div id="header" class="app-header">
+	{% if appSidebarHide is None %}
+	<!-- BEGIN desktop-toggler -->
+	<div class="desktop-toggler">
+		<button type="button" class="menu-toggler" data-toggle-class="app-sidebar-collapsed" data-dismiss-class="app-sidebar-toggled" data-toggle-target=".app">
+			<span class="bar"></span>
+			<span class="bar"></span>
+			<span class="bar"></span>
+		</button>
+	</div>
+	<!-- BEGIN desktop-toggler -->
+	
+	<!-- BEGIN mobile-toggler -->
+	<div class="mobile-toggler">
+		<button type="button" class="menu-toggler" data-toggle-class="app-sidebar-mobile-toggled" data-toggle-target=".app">
+			<span class="bar"></span>
+			<span class="bar"></span>
+			<span class="bar"></span>
+		</button>
+	</div>
+	<!-- END mobile-toggler -->
+	{% endif %}
+	{% if appTopNav is not None and appSidebarHide %}
+	<!-- BEGIN desktop-toggler -->
+	<div class="desktop-toggler">
+		<button type="button" class="menu-toggler">
+			<span class="bar"></span>
+			<span class="bar"></span>
+			<span class="bar"></span>
+		</button>
+	</div>
+	<!-- BEGIN desktop-toggler -->
+	<!-- BEGIN mobile-toggler -->
+	<div class="mobile-toggler">
+		<button type="button" class="menu-toggler" data-toggle="app-top-nav-mobile">
+			<span class="bar"></span>
+			<span class="bar"></span>
+			<span class="bar"></span>
+		</button>
+	</div>
+	<!-- END mobile-toggler -->
+	{% endif %}
+	
+	<!-- BEGIN brand -->
+	<div class="brand">
+		<a href="/" class="brand-logo">
+			<span class="brand-img">
+				<span class="brand-img-text text-theme">Y</span>
+			</span>
+			<span class="brand-text">YATHI ADMIN</span>
+		</a>
+	</div>
+	<!-- END brand -->
+	
+	<!-- BEGIN menu -->
+	<div class="menu">
+		
+		<div class="menu-item dropdown" style="position: absolute; right: 450px;">
+			<a href="#" data-toggle-class="app-header-menu-search-toggled" data-toggle-target=".app" class="menu-link">
+				<div class="menu-icon"><i class="bi bi-search nav-icon"></i></div>
+			</a>
+		</div>
+
+		<div class="menu-item dropdown dropdown-mobile-full" style="position: absolute; right: 400px;">
+			<a href="#" data-bs-toggle="dropdown" data-bs-display="static" class="menu-link">
+				<div class="menu-icon"><i class="bi bi-grid-3x3-gap nav-icon"></i></div>
+			</a>
+			<div class="dropdown-menu fade dropdown-menu-end w-300px text-center p-0 mt-1">
+				<div class="row row-grid gx-0">
+					<div class="col-4">
+						<a href="/email/inbox" class="dropdown-item text-decoration-none p-3 bg-none">
+							<div class="position-relative">
+								<i class="bi bi-circle-fill position-absolute text-theme top-0 mt-n2 me-n2 fs-6px d-block text-center w-100"></i>
+								<i class="bi bi-envelope h2 opacity-5 d-block my-1"></i>
+							</div>
+							<div class="fw-500 fs-10px text-inverse">INBOX</div>
+						</a>
+					</div>
+					<div class="col-4">
+						<a href="/pos/customer-order" target="_blank" class="dropdown-item text-decoration-none p-3 bg-none">
+							<div><i class="bi bi-hdd-network h2 opacity-5 d-block my-1"></i></div>
+							<div class="fw-500 fs-10px text-inverse">POS SYSTEM</div>
+						</a>
+					</div>
+					<div class="col-4">
+						<a href="/calendar" class="dropdown-item text-decoration-none p-3 bg-none">
+							<div><i class="bi bi-calendar4 h2 opacity-5 d-block my-1"></i></div>
+							<div class="fw-500 fs-10px text-inverse">CALENDAR</div>
+						</a>
+					</div>
+				</div>
+				<div class="row row-grid gx-0">
+					<div class="col-4">
+						<a href="/helper" class="dropdown-item text-decoration-none p-3 bg-none">
+							<div><i class="bi bi-terminal h2 opacity-5 d-block my-1"></i></div>
+							<div class="fw-500 fs-10px text-inverse">HELPER</div>
+						</a>
+					</div>
+					<div class="col-4">
+						<a href="/settings" class="dropdown-item text-decoration-none p-3 bg-none">
+							<div class="position-relative">
+								<i class="bi bi-circle-fill position-absolute text-theme top-0 mt-n2 me-n2 fs-6px d-block text-center w-100"></i>
+								<i class="bi bi-sliders h2 opacity-5 d-block my-1"></i>
+							</div>
+							<div class="fw-500 fs-10px text-inverse">SETTINGS</div>
+						</a>
+					</div>
+					<div class="col-4">
+						<a href="/widgets" class="dropdown-item text-decoration-none p-3 bg-none">
+							<div><i class="bi bi-collection-play h2 opacity-5 d-block my-1"></i></div>
+							<div class="fw-500 fs-10px text-inverse">WIDGETS</div>
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Dropdown menu with notifications -->
+		<div class="menu-item dropdown dropdown-mobile-full" style="position: absolute; right: 350px;">
+			<a href="#" data-bs-toggle="dropdown" data-bs-display="static" class="menu-link">
+				<div class="menu-icon">
+					<i class="bi bi-bell nav-icon"></i>
+				</div>
+			
+				<!-- Display the number of notifications dynamically -->
+				{% with notifications|exclude_accepted as filtered_notifications %}
+    				{% if filtered_notifications|length > 0 %}
+    				<span class="notification-count bg-theme text-white rounded-circle d-flex align-items-center justify-content-center" 
+    				    style="width: 20px; height: 20px; font-size: 12px; position: absolute; top: 5px; right: 5px;">
+    				    {{ filtered_notifications|length }}
+    				</span>
+    				{% endif %}
+				{% endwith %}
+			</a>
+
+			<div class="dropdown-menu dropdown-menu-end mt-1 w-300px fs-11px pt-1" style="max-height: 300px; overflow-y: auto;">
+				<h6 class="dropdown-header fs-10px mb-1">NOTIFICATIONS</h6>
+				<div class="dropdown-divider mt-1"></div>
+
+				<!-- Loop through notifications -->
+				{% for notification in notifications %}
+					{% if current_user_role == "Superadmin" and notification.status != 'accepted' %}
+					<a href="javascript:void(0);" 
+					class="d-flex align-items-center py-10px dropdown-item text-wrap fw-semibold"
+					onclick="showNotificationPopup(
+						'{{ notification.message|escapejs }}', 
+						'{{ notification.college_name|escapejs }}', 
+						'{{ notification.location|escapejs }}', 
+						'{{ notification.misc_expenses }}',
+						'{{ notification.travel_expenses }}',
+						'{{ notification.food_expenses }}',
+						'{{ notification.purpose_of_travel|escapejs }}',
+						'{{ notification.date }}',
+						'{{ notification.total_amount }}',
+						'{{ notification.id }}')">
+						<div class="fs-20px">
+							<i class="bi bi-bell text-theme"></i>
+						</div>
+						<div class="flex-1 flex-wrap ps-3">
+							<div class="mb-1 text-inverse">{{ notification.message|safe }}</div>
+							<div class="small text-inverse text-opacity-50">{{ notification.timestamp }}</div>
+						</div>
+						<div class="ps-2 fs-16px">
+							<i class="bi bi-chevron-right"></i>
+						</div>
+					</a>
+					{% endif %}
+
+					{% if current_user_role == "Admin" or current_user_role == "Manager" or current_user_role == "Co-ordinator" and notification.status != 'accepted' %}
+					{% if notification.role == request.session.email %}      
+						<div style="margin: 3px 0px !important;">
+							<strong style="text-align:center !important; ">Query Message:</strong>
+							<p style="text-align:center !important; background-color:orange; font-weight:bold;">{{ notification.query }}</p>
+						</div>
+					{% endif %}
+					{% endif %}
+
+					{% if current_user_role == "Superadmin" and notification.status != 'accepted' %}
+					<!-- Centered Accept and Query buttons -->
+					<div class="d-flex justify-content-center py-2">
+						<button class="btn btn-success btn-sm mx-2" onclick="handleAccept({{ notification.id }})">Accept</button>
+						<button class="btn btn-warning btn-sm mx-2" onclick="toggleQueryBox(event, {{ notification.id }})">Query</button>
+					</div>
+
+					<!-- Query box (hidden initially) -->
+					<div class="query-box mt-2 text-center" id="query-box-{{ notification.id }}" style="display: none; margin-right:20px; margin-left:20px; background-color:rgba(var(--bs-body-bg-rgb),0.98);">
+						<textarea class="query-textarea form-control mb-2" 
+								id="query-textarea-{{ notification.id }}" 
+								placeholder="Enter your query here..."
+								style="max-width: 90%; margin: 0 auto; border: 2px solid #ccc;background-color:rgba(var(--bs-body-bg-rgb),0.98); border-radius: 5px; padding: 10px;"></textarea>
+						<button class="btn btn-theme btn-sm" onclick="sendQuery({{ notification.id }})">Send</button>
+					</div>
+					{% endif %}
+					
+				{% empty %}
+				<!-- No notifications available -->
+				<a href="#" class="d-flex align-items-center py-10px dropdown-item text-wrap fw-semibold">
+					<div class="fs-20px">
+						<i class="bi bi-bell text-muted"></i>
+					</div>
+					<div class="flex-1 flex-wrap ps-3">
+						<div class="mb-1 text-inverse">No new notifications</div>
+					</div>
+				</a>
+				{% endfor %}
+
+				<hr class="my-0">
+				<div class="py-10px mb-n2 text-center">
+					<a href="#" class="text-decoration-none fw-bold">SEE ALL</a>
+				</div>
+			</div>
+		</div>
+
+
+		<!-- Modal Popup for Notification Details -->
+		<div id="notification-popup" class="modal" tabindex="-1" style="display: none;">
+			<div class="modal-dialog">
+				<div class="modal-content" style="background-color:rgba(var(--bs-body-bg-rgb),0.98);">
+					<div class="modal-header" style="color:var(--bs-theme);">
+						<h5 class="modal-title">Notification Details</h5>
+						<button type="button" class="btn-close" onclick="closeNotificationPopup();"></button>
+					</div>
+					<div class="modal-body">
+						<p><strong>Name:</strong> <span id="popup-message"></span></p>
+						<p><strong>College Name:</strong> <span id="popup-college-name"></span></p>
+						<p><strong>Location:</strong> <span id="popup-location"></span></p>
+						<p><strong>Misc Expenses:</strong> <span id="popup-misc-expenses"></span></p>
+						<p><strong>Travel Expenses:</strong> <span id="popup-travel-expenses"></span></p>
+						<p><strong>Food Expenses:</strong> <span id="popup-food-expenses"></span></p>
+						<p><strong>Purpose of Travel:</strong> <span id="popup-purpose-of-travel"></span></p>
+						<p><strong>Date:</strong> <span id="popup-date"></span></p>
+						<p><strong>Total Amount:</strong> <span id="popup-total-amount"></span></p>
+						<p><strong>Please review and approve the expense submission.</strong></p>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-theme" onclick="closeNotificationPopup();">Close</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+
+		<div class="menu-item dropdown dropdown-mobile-full" style="position: absolute; right: 280px;">
+			<a href="#" data-bs-toggle="dropdown" data-bs-display="static" class="menu-link">
+				<div class="menu-img online">
+					{% load static %}
+					<!--<img src="{% if user.profile_image %}{{ user.profile_image.url }}{% else %}{% static 'img/user/default-profile.jpeg' %}{% endif %}" alt="Profile" height="60">-->
+					<img src="{% static '/img/user/profile.jpeg' %}" alt="Profile" height="60">
+				</div>
+			</a>
+			<div class="dropdown-menu dropdown-menu-end me-lg-3 fs-11px mt-1">
+				<a class="dropdown-item d-flex align-items-center" href="/profile">PROFILE <i class="bi bi-person-circle ms-auto text-theme fs-16px my-n1"></i></a>
+				<a class="dropdown-item d-flex align-items-center" href="/email/inbox">INBOX <i class="bi bi-envelope ms-auto text-theme fs-16px my-n1"></i></a>
+				<a class="dropdown-item d-flex align-items-center" href="/calendar">CALENDAR <i class="bi bi-calendar ms-auto text-theme fs-16px my-n1"></i></a>
+				<a class="dropdown-item d-flex align-items-center" href="/settings">SETTINGS <i class="bi bi-gear ms-auto text-theme fs-16px my-n1"></i></a>
+				<div class="dropdown-divider"></div>
+				<a class="dropdown-item d-flex align-items-center" href="/page/login">LOGOUT <i class="bi bi-toggle-off ms-auto text-theme fs-16px my-n1"></i></a>
+			</div>
+			
+		</div>
+
+		<div class="menu-text d-sm-block d-none w-170px" style="position: absolute; right: 130px;">
+			{{email}}
+		</div>
+
+		
+		
+		<div class="ms-3" style="position: absolute; right: 20px;"> 
+			{% if request.session.email and request.session.jwt_token %}
+				<!-- Logout Button -->
+				<a href="{% url 'DjangoHUDApp:logout' %}" id="logoutBtn" 
+				   class="btn btn-outline-theme btn-sm fw-semibold text-uppercase px-2 py-1 fs-10px text-nowrap">
+					Logout <i class="fa fa-arrow-left ms-1"></i>
+				</a>
+			{% else %}
+				<!-- Login Button -->
+				<a href="{% url 'DjangoHUDApp:pageLogin' %}" class="btn btn-outline-theme btn-sm fw-semibold text-uppercase px-2 py-1 fs-10px text-nowrap" id="loginBtn">
+					LogIn <i class="fa fa-arrow-right ms-1"></i>
+				</a>
+			{% endif %}
+			
+		</div>
+
+
+
+	</div>
+	<!-- END menu -->
+	
+	<!-- BEGIN menu-search -->
+	<form class="menu-search" method="POST" name="header_search_form">
+		<div class="menu-search-container">
+			<div class="menu-search-icon"><i class="bi bi-search"></i></div>
+			<div class="menu-search-input">
+				<input type="text" class="form-control form-control-lg" placeholder="Search menu...">
+			</div>
+			<div class="menu-search-icon">
+				<a href="#" data-toggle-class="app-header-menu-search-toggled" data-toggle-target=".app"><i class="bi bi-x-lg"></i></a>
+			</div>
+		</div>
+	</form>
+	<!-- END menu-search -->
+</div>
+<!-- END #header -->
+
+<script>
+    function handleAccept(rowId, newValue) {
+		console.log("handleAccept called with rowId:", rowId, "newValue:", newValue);
+		
+		// Fetch the notifications data first
+		fetch("/get_notifications/")
+			.then((response) => {
+				console.log("Fetching notifications...");
+				if (!response.ok) {
+					console.error("Failed to fetch notifications data");
+					throw new Error("Failed to fetch notifications.");
+				}
+				return response.json();
+			})
+			.then((data) => {
+				console.log("Notifications data:", data);
+	
+				const message = data.find((item) => item.id === rowId);
+				console.log("Found matching message:", message);
+	
+				if (message) {
+					const userRole = message.role;
+					const Id = message.id;
+	
+					console.log("Preparing to send POST request with:");
+					console.log("Status: accepted, ID:", Id, "Role:", userRole);
+	
+					// Send the AJAX request to update the expense status
+					fetch("/accept-status/", { // Adjusted URL
+						method: "POST",
+						headers: {
+							"Content-Type": "application/json",
+							"X-Requested-With": "XMLHttpRequest",
+							"X-CSRFToken":  "{{ csrf_token }}"  // Ensure this is correctly passed
+						},
+						body: JSON.stringify({
+							status: 'accepted',
+							id: Id,
+							role: userRole,
+							value: newValue
+						})
+					})
+						.then((response) => {
+							console.log("POST request sent...");
+							if (!response.ok) {
+								console.error("Failed to update the status. Response:", response);
+								throw new Error("Failed to update the status.");
+							}
+							return response.json();
+						})
+						.then((data) => {
+							console.log("Update status response data:", data);
+							if (data.success) {
+								alert("Expenses have been marked as accepted.");
+							} else {
+								alert("Failed to update the status. " + (data.message || ''));
+							}
+						})
+						.catch((error) => {
+							console.error("Error during status update:", error);
+							alert("An error occurred while updating the status. Please try again.");
+						});
+				} else {
+					console.error("No matching message found for the given rowId.");
+					alert("Unable to find the required data.");
+				}
+			})
+			.catch((error) => {
+				console.error("Error fetching notifications data:", error);
+				alert("An error occurred while fetching the message data.");
+			});
+	}
+	
+
+    // Function to close the notification
+    function closeNotification(notificationId) {
+        const notification = document.getElementById('notification-' + notificationId);
+        if (notification) {
+            notification.style.display = 'none';
+        }
+    }
+
+    // Function to toggle the query box visibility
+    function toggleQueryBox(event, notificationId) {
+		event.stopPropagation();  // Prevent dropdown from closing when clicking the Query button
+	
+		const queryBox = document.getElementById('query-box-' + notificationId);
+		
+		// Toggle the visibility of the query box
+		if (queryBox.style.display === "none" || queryBox.style.display === "") {
+			queryBox.style.display = "block";
+		} else {
+			queryBox.style.display = "none";
+		}
+	}
+	
+    // Function to handle the "Send" button and send an AJAX request to update the expenses status
+	function sendQuery(id) {
+		console.log("Send button clicked, id:", id); // Debug log
+
+		// Increment the ID to skip the header
+		const adjustedId = id; // Adjust ID to skip the header
+		console.log("Adjusted id (skipping header):", adjustedId); // Debug log
+
+		// Fetch the JSON file containing the notifications using Django's view
+		fetch("{% url 'DjangoHUDApp:get_notifications_json' %}")
+			.then((response) => {
+				console.log("Fetching notifications JSON, status:", response.status); // Debug log
+				return response.json();
+			})
+			.then((data) => {
+				console.log("Notifications JSON data:", data); // Debug log
+
+				// Find the notification where the id matches the adjustedId
+				const notification = data.find((item) => item.id === adjustedId);
+
+				if (notification) {
+					console.log("Matching notification found:", notification); // Debug log
+
+					const userRole = notification.role; // Extract the role dynamically from the notification
+					const textarea = document.getElementById(`query-textarea-${id}`);
+					const queryText = textarea.value;
+
+					if (queryText.trim() === "") {
+						alert("Please enter a query before sending.");
+						return;
+					}
+
+					console.log("Query text entered:", queryText); // Debug log
+
+					// Now send data to the server using fetch
+					fetch("{% url 'DjangoHUDApp:send_query' %}", {
+						method: "POST",
+						headers: {
+							"Content-Type": "application/json",
+							"X-Requested-With": "XMLHttpRequest",
+							"X-CSRFToken": "{{ csrf_token }}", // Include the CSRF token for Django
+						},
+						body: JSON.stringify({
+							id: adjustedId,         // Pass the adjusted id dynamically
+							queryText: queryText,  // The query text entered by the user
+							role: userRole,        // Pass the role dynamically
+						}),
+					})
+						.then((response) => {
+							console.log("Server response status:", response.status); // Debug log
+
+							if (response.ok) {
+								alert("Query sent successfully!");
+
+								// Clear the textarea and hide the query box
+								textarea.value = "";
+								document.getElementById(`query-box-${id}`).style.display = "none";
+							} else {
+								alert("Failed to send query.");
+							}
+						})
+						.catch((error) => {
+							console.error("Error sending query:", error);
+							alert("An error occurred while sending the query.");
+						});
+				} else {
+					console.error("No matching notification found for the given id.");
+					alert("Unable to find the required notification data.");
+				}
+			})
+			.catch((error) => {
+				console.error("Error fetching JSON:", error);
+				alert("An error occurred while fetching the notification data.");
+			});
+	}
+
+	// Function to show the notification popup with additional data
+	function showNotificationPopup(message, collegeName, location, miscExpenses, travelExpenses, foodExpenses, purposeOfTravel, date, totalAmount, notificationId) {
+		// Set the values dynamically to the modal fields
+		document.getElementById('popup-message').textContent = message || "No message available";
+		document.getElementById('popup-college-name').textContent = collegeName || "Not available";
+		document.getElementById('popup-location').textContent = location || "Not available";
+		document.getElementById('popup-misc-expenses').textContent = miscExpenses || "Not available";
+		document.getElementById('popup-travel-expenses').textContent = travelExpenses || "Not available";
+		document.getElementById('popup-food-expenses').textContent = foodExpenses || "Not available";
+		document.getElementById('popup-purpose-of-travel').textContent = purposeOfTravel || "Not available";
+		document.getElementById('popup-date').textContent = date || "Not available";
+		document.getElementById('popup-total-amount').textContent = totalAmount || "Not available";
+
+		// Show the popup modal
+		document.getElementById('notification-popup').style.display = 'block';
+	}
+
+	// Function to close the popup
+	function closeNotificationPopup() {
+		document.getElementById('notification-popup').style.display = 'none';
+	}
+
+</script>
+
+
+
+

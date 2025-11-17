@@ -1,0 +1,1615 @@
+
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block css %}
+	<link href="{% static 'plugins/jvectormap-next/jquery-jvectormap.css' %}" rel="stylesheet" />
+{% endblock %}
+
+{% block js %}
+    <script src="{% static 'plugins/apexcharts/dist/apexcharts.min.js' %}"></script>
+        
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Data for Campus Training chart
+            var campusChartData = {
+                total_count: {{ total_count|default:0 }},
+                callback_count: {{ callback_count|default:0 }},
+                follow_up_count: {{ follow_up_count|default:0 }},
+                closure_count: {{ closure_count|default:0 }},
+                no_response_count: {{ no_response_count|default:0 }},
+                fixed_appointment_count: {{ fixed_appointment_count|default:0 }}
+            };
+        
+            var currentCampusChartType = 'pie';
+        
+            function getTheme() {
+                return document.body.getAttribute('data-theme') || 'light';
+            }
+        
+            function getLabelColors() {
+                return getTheme() === 'dark' ? ['white', 'white', 'white', 'white', 'white', 'white'] 
+                                             : ['black', 'black', 'black', 'black', 'black', 'black'];
+            }
+        
+            var campusChartOptions = {
+                chart: {
+                    height: 153,
+                    type: currentCampusChartType
+                },
+                series: [
+                    campusChartData.callback_count,
+                    campusChartData.follow_up_count,
+                    campusChartData.closure_count,
+                    campusChartData.no_response_count,
+                    campusChartData.fixed_appointment_count,
+                    campusChartData.total_count
+                ],
+                labels: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                colors: [
+                    'var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.83)', 'rgba(var(--bs-theme-rgb),.77)',
+                    'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.52)', 'rgba(var(--bs-theme-rgb),.32)'
+                ],
+                stroke: { show: false },
+                plotOptions: {
+                    pie: {
+                        dataLabels: { style: { colors: getLabelColors() } }
+                    }
+                },
+                legend: {
+                    position: 'right',
+                    labels: { colors: getLabelColors() }
+                }
+            };
+        
+            var campusChart = new ApexCharts(document.querySelector("#campusPieChart"), campusChartOptions);
+            campusChart.render();
+        
+            function updateCampusChartLabels() {
+                campusChart.updateOptions({
+                    legend: { labels: { colors: getLabelColors() } },
+                    plotOptions: { pie: { dataLabels: { style: { colors: getLabelColors() } } } }
+                });
+            }
+        
+            var observer = new MutationObserver(updateCampusChartLabels);
+            observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+        
+            function updateCampusChartType(type) {
+                currentCampusChartType = type;
+                var newOptions = { chart: { type: type } };
+        
+                if (type === 'bar') {
+                    newOptions.series = [{
+                        name: 'Campus Training Status',
+                        data: [
+                            campusChartData.callback_count,
+                            campusChartData.follow_up_count,
+                            campusChartData.closure_count,
+                            campusChartData.no_response_count,
+                            campusChartData.fixed_appointment_count,
+                            campusChartData.total_count
+                        ]
+                    }];
+                    newOptions.xaxis = {
+                        categories: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                        labels: { show: false }
+                    };
+                    newOptions.yaxis = {
+                        labels: { style:{colors:'var(--bs-theme)',}  } // Hide Y-axis labels
+                    };
+                } else {
+                    newOptions.series = [
+                        campusChartData.callback_count,
+                        campusChartData.follow_up_count,
+                        campusChartData.closure_count,
+                        campusChartData.no_response_count,
+                        campusChartData.fixed_appointment_count,
+                        campusChartData.total_count
+                    ];
+                    if (type === 'donut') {
+                        newOptions.plotOptions = { pie: { donut: { size: '60%' } } };
+                    }
+                }
+        
+                campusChart.updateOptions(newOptions);
+            }
+        
+            document.getElementById('pie-chart').addEventListener('change', function () {
+                if (this.checked) updateCampusChartType('pie');
+            });
+            document.getElementById('bar-chart').addEventListener('change', function () {
+                if (this.checked) updateCampusChartType('bar');
+            });
+            document.getElementById('line-chart').addEventListener('change', function () {
+                if (this.checked) updateCampusChartType('donut');
+            });
+        
+            document.getElementById('profileDropdown').addEventListener('change', function () {
+                var selectedUsername = this.value;
+                var userDataCampus = {{ role_wise_count|safe }};
+        
+                if (selectedUsername) {
+                    var selectedRole = Object.keys(userDataCampus).find(role => userDataCampus[role][selectedUsername]);
+                    var userStats = userDataCampus[selectedRole][selectedUsername];
+        
+                    campusChartData.callback_count = userStats.callback || 0;
+                    campusChartData.follow_up_count = userStats.follow_up || 0;
+                    campusChartData.closure_count = userStats.closure || 0;
+                    campusChartData.no_response_count = userStats.no_response || 0;
+                    campusChartData.fixed_appointment_count = userStats['Fixed Appointment'] || 0;
+                    campusChartData.total_count = 
+                        campusChartData.callback_count + 
+                        campusChartData.follow_up_count + 
+                        campusChartData.closure_count + 
+                        campusChartData.no_response_count + 
+                        campusChartData.fixed_appointment_count;
+        
+                    var updatedSeries;
+                    if (currentCampusChartType === 'bar') {
+                        updatedSeries = [{
+                            name: 'Campus Training Status',
+                            data: [
+                                campusChartData.callback_count,
+                                campusChartData.follow_up_count,
+                                campusChartData.closure_count,
+                                campusChartData.no_response_count,
+                                campusChartData.fixed_appointment_count,
+                                campusChartData.total_count
+                            ]
+                        }];
+                    } else {
+                        updatedSeries = [
+                            campusChartData.callback_count,
+                            campusChartData.follow_up_count,
+                            campusChartData.closure_count,
+                            campusChartData.no_response_count,
+                            campusChartData.fixed_appointment_count,
+                            campusChartData.total_count
+                        ];
+                    }
+        
+                    campusChart.updateOptions({ series: updatedSeries });
+                }
+            });
+        });        
+    </script>
+    
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Data for Placement Training chart
+            var placementChartData = {
+                total_placement_count: {{ total_placement_count|default:0 }},
+                placement_callback_count: {{ placement_callback_count|default:0 }},
+                placement_follow_up_count: {{ placement_follow_up_count|default:0 }},
+                placement_closure_count: {{ placement_closure_count|default:0 }},
+                placement_no_response_count: {{ placement_no_response_count|default:0 }},
+                placement_fixed_appointment_count: {{ placement_fixed_appointment_count|default:0 }}
+            };
+        
+            var currentPlacementChartType = 'pie';
+        
+            function getTheme() {
+                return document.body.getAttribute('data-theme') || 'light';
+            }
+        
+            function getLabelColors() {
+                return getTheme() === 'dark' ? ['white', 'white', 'white', 'white', 'white', 'white'] 
+                                             : ['black', 'black', 'black', 'black', 'black', 'black'];
+            }
+        
+            var placementChartOptions = {
+                chart: {
+                    height: 153,
+                    type: currentPlacementChartType
+                },
+                series: [
+                    placementChartData.placement_callback_count,
+                    placementChartData.placement_follow_up_count,
+                    placementChartData.placement_closure_count,
+                    placementChartData.placement_no_response_count,
+                    placementChartData.placement_fixed_appointment_count,
+                    placementChartData.total_placement_count
+                ],
+                labels: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                colors: [
+                    'var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.83)', 'rgba(var(--bs-theme-rgb),.77)',
+                    'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.52)', 'rgba(var(--bs-theme-rgb),.32)'
+                ],
+                stroke: { show: false },
+                plotOptions: {
+                    pie: {
+                        dataLabels: { style: { colors: getLabelColors() } }
+                    }
+                },
+                legend: {
+                    position: 'right',
+                    labels: { colors: getLabelColors() }
+                }
+            };
+        
+            var placementChart = new ApexCharts(document.querySelector("#placementPieChart"), placementChartOptions);
+            placementChart.render();
+        
+            function updatePlacementChartLabels() {
+                placementChart.updateOptions({
+                    legend: { labels: { colors: getLabelColors() } },
+                    plotOptions: { pie: { dataLabels: { style: { colors: getLabelColors() } } } }
+                });
+            }
+        
+            var observer = new MutationObserver(updatePlacementChartLabels);
+            observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+        
+            function updatePlacementChartType(type) {
+                currentPlacementChartType = type;
+                var newOptions = { chart: { type: type } };
+        
+                if (type === 'bar') {
+                    newOptions.series = [{
+                        name: 'Placement Training Status',
+                        data: [
+                            placementChartData.placement_callback_count,
+                            placementChartData.placement_follow_up_count,
+                            placementChartData.placement_closure_count,
+                            placementChartData.placement_no_response_count,
+                            placementChartData.placement_fixed_appointment_count,
+                            placementChartData.total_placement_count
+                        ]
+                    }];
+                    newOptions.xaxis = {
+                        categories: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                        labels: { show: false }
+                    };
+                    newOptions.yaxis = {
+                        labels: { style:{colors:'var(--bs-theme)',}  } // Hide Y-axis labels
+                    };
+                } else {
+                    newOptions.series = [
+                        placementChartData.placement_callback_count,
+                        placementChartData.placement_follow_up_count,
+                        placementChartData.placement_closure_count,
+                        placementChartData.placement_no_response_count,
+                        placementChartData.placement_fixed_appointment_count,
+                        placementChartData.total_placement_count
+                    ];
+                    if (type === 'donut') {
+                        newOptions.plotOptions = { pie: { donut: { size: '60%' } } };
+                    }
+                }
+        
+                placementChart.updateOptions(newOptions);
+            }
+        
+            document.getElementById('placement-pie-chart').addEventListener('change', function () {
+                if (this.checked) updatePlacementChartType('pie');
+            });
+            document.getElementById('placement-bar-chart').addEventListener('change', function () {
+                if (this.checked) updatePlacementChartType('bar');
+            });
+            document.getElementById('placement-line-chart').addEventListener('change', function () {
+                if (this.checked) updatePlacementChartType('donut');
+            });
+        
+            document.getElementById('placementProfileDropdown').addEventListener('change', function () {
+                var selectedUsername = this.value;
+                var userDataPlacement = {{ role_wise_placement_count|safe }};
+        
+                if (selectedUsername) {
+                    var selectedRole = Object.keys(userDataPlacement).find(role => userDataPlacement[role][selectedUsername]);
+                    var userStats = userDataPlacement[selectedRole][selectedUsername];
+        
+                    placementChartData.placement_callback_count = userStats.callback || 0;
+                    placementChartData.placement_follow_up_count = userStats.follow_up || 0;
+                    placementChartData.placement_closure_count = userStats.closure || 0;
+                    placementChartData.placement_no_response_count = userStats.no_response || 0;
+                    placementChartData.placement_fixed_appointment_count = userStats['Fixed Appointment'] || 0;
+                    placementChartData.total_placement_count = 
+                        placementChartData.placement_callback_count + 
+                        placementChartData.placement_follow_up_count + 
+                        placementChartData.placement_closure_count + 
+                        placementChartData.placement_no_response_count + 
+                        placementChartData.placement_fixed_appointment_count;
+        
+                    var updatedSeries;
+                    if (currentPlacementChartType === 'bar') {
+                        updatedSeries = [{
+                            name: 'Placement Training Status',
+                            data: [
+                                placementChartData.placement_callback_count,
+                                placementChartData.placement_follow_up_count,
+                                placementChartData.placement_closure_count,
+                                placementChartData.placement_no_response_count,
+                                placementChartData.placement_fixed_appointment_count,
+                                placementChartData.total_placement_count
+                            ]
+                        }];
+                    } else {
+                        updatedSeries = [
+                            placementChartData.placement_callback_count,
+                            placementChartData.placement_follow_up_count,
+                            placementChartData.placement_closure_count,
+                            placementChartData.placement_no_response_count,
+                            placementChartData.placement_fixed_appointment_count,
+                            placementChartData.total_placement_count
+                        ];
+                    }
+        
+                    placementChart.updateOptions({ series: updatedSeries });
+                }
+            });
+        });                
+    </script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Data for Lateral Training chart
+            var lateralChartData = {
+                total_lateral_count: {{ total_lateral_count|default:0 }},
+                lateral_callback_count: {{ lateral_callback_count|default:0 }},
+                lateral_follow_up_count: {{ lateral_follow_up_count|default:0 }},
+                lateral_closure_count: {{ lateral_closure_count|default:0 }},
+                lateral_no_response_count: {{ lateral_no_response_count|default:0 }},
+                lateral_fixed_appointment_count: {{ lateral_fixed_appointment_count|default:0 }}
+            };
+        
+            var currentLateralChartType = 'pie';
+        
+            function getTheme() {
+                return document.body.getAttribute('data-theme') || 'light';
+            }
+        
+            function getLabelColors() {
+                return getTheme() === 'dark' ? ['white', 'white', 'white', 'white', 'white', 'white'] 
+                                             : ['black', 'black', 'black', 'black', 'black', 'black'];
+            }
+        
+            var lateralChartOptions = {
+                chart: {
+                    height: 153,
+                    type: currentLateralChartType
+                },
+                series: [
+                    lateralChartData.lateral_callback_count,
+                    lateralChartData.lateral_follow_up_count,
+                    lateralChartData.lateral_closure_count,
+                    lateralChartData.lateral_no_response_count,
+                    lateralChartData.lateral_fixed_appointment_count,
+                    lateralChartData.total_lateral_count
+                ],
+                labels: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                colors: [
+                    'var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.83)', 'rgba(var(--bs-theme-rgb),.77)',
+                    'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.52)', 'rgba(var(--bs-theme-rgb),.32)'
+                ],
+                stroke: { show: false },
+                plotOptions: {
+                    pie: {
+                        dataLabels: { style: { colors: getLabelColors() } }
+                    }
+                },
+                legend: {
+                    position: 'right',
+                    labels: { colors: getLabelColors() }
+                }
+            };
+        
+            var lateralChart = new ApexCharts(document.querySelector("#lateralPieChart"), lateralChartOptions);
+            lateralChart.render();
+        
+            function updateLateralChartLabels() {
+                lateralChart.updateOptions({
+                    legend: { labels: { colors: getLabelColors() } },
+                    plotOptions: { pie: { dataLabels: { style: { colors: getLabelColors() } } } }
+                });
+            }
+        
+            var observer = new MutationObserver(updateLateralChartLabels);
+            observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+        
+            function updateLateralChartType(type) {
+                currentLateralChartType = type;
+                var newOptions = { chart: { type: type } };
+        
+                if (type === 'bar') {
+                    newOptions.series = [{
+                        name: 'Lateral Training Status',
+                        data: [
+                            lateralChartData.lateral_callback_count,
+                            lateralChartData.lateral_follow_up_count,
+                            lateralChartData.lateral_closure_count,
+                            lateralChartData.lateral_no_response_count,
+                            lateralChartData.lateral_fixed_appointment_count,
+                            lateralChartData.total_lateral_count
+                        ]
+                    }];
+                    newOptions.xaxis = {
+                        categories: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                        labels: { show: false }
+                    };
+                    newOptions.yaxis = {
+                        labels: { style:{colors:'var(--bs-theme)',}  } // Hide Y-axis labels
+                    };
+                } else {
+                    newOptions.series = [
+                        lateralChartData.lateral_callback_count,
+                        lateralChartData.lateral_follow_up_count,
+                        lateralChartData.lateral_closure_count,
+                        lateralChartData.lateral_no_response_count,
+                        lateralChartData.lateral_fixed_appointment_count,
+                        lateralChartData.total_lateral_count
+                    ];
+                    if (type === 'donut') {
+                        newOptions.plotOptions = { pie: { donut: { size: '60%' } } };
+                    }
+                }
+        
+                lateralChart.updateOptions(newOptions);
+            }
+        
+            document.getElementById('lateral-pie-chart').addEventListener('change', function () {
+                if (this.checked) updateLateralChartType('pie');
+            });
+            document.getElementById('lateral-bar-chart').addEventListener('change', function () {
+                if (this.checked) updateLateralChartType('bar');
+            });
+            document.getElementById('lateral-line-chart').addEventListener('change', function () {
+                if (this.checked) updateLateralChartType('donut');
+            });
+        
+            document.getElementById('lateralProfileDropdown').addEventListener('change', function () {
+                var selectedUsername = this.value;
+                var userDataLateral = {{ role_wise_lateral_count|safe }};
+        
+                if (selectedUsername) {
+                    var selectedRole = Object.keys(userDataLateral).find(role => userDataLateral[role][selectedUsername]);
+                    var userStats = userDataLateral[selectedRole][selectedUsername];
+        
+                    lateralChartData.lateral_callback_count = userStats.callback || 0;
+                    lateralChartData.lateral_follow_up_count = userStats.follow_up || 0;
+                    lateralChartData.lateral_closure_count = userStats.closure || 0;
+                    lateralChartData.lateral_no_response_count = userStats.no_response || 0;
+                    lateralChartData.lateral_fixed_appointment_count = userStats['Fixed Appointment'] || 0;
+                    lateralChartData.total_lateral_count = 
+                        lateralChartData.lateral_callback_count + 
+                        lateralChartData.lateral_follow_up_count + 
+                        lateralChartData.lateral_closure_count + 
+                        lateralChartData.lateral_no_response_count + 
+                        lateralChartData.lateral_fixed_appointment_count;
+        
+                    var updatedSeries;
+                    if (currentLateralChartType === 'bar') {
+                        updatedSeries = [{
+                            name: 'Lateral Training Status',
+                            data: [
+                                lateralChartData.lateral_callback_count,
+                                lateralChartData.lateral_follow_up_count,
+                                lateralChartData.lateral_closure_count,
+                                lateralChartData.lateral_no_response_count,
+                                lateralChartData.lateral_fixed_appointment_count,
+                                lateralChartData.total_lateral_count
+                            ]
+                        }];
+                    } else {
+                        updatedSeries = [
+                            lateralChartData.lateral_callback_count,
+                            lateralChartData.lateral_follow_up_count,
+                            lateralChartData.lateral_closure_count,
+                            lateralChartData.lateral_no_response_count,
+                            lateralChartData.lateral_fixed_appointment_count,
+                            lateralChartData.total_lateral_count
+                        ];
+                    }
+        
+                    lateralChart.updateOptions({ series: updatedSeries });
+                }
+            });
+        });                
+    </script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Data for Corporate Training chart
+            var corporateChartData = {
+                total_corporate_count: {{ total_corporate_count|default:0 }},
+                corporate_callback_count: {{ corporate_callback_count|default:0 }},
+                corporate_follow_up_count: {{ corporate_follow_up_count|default:0 }},
+                corporate_closure_count: {{ corporate_closure_count|default:0 }},
+                corporate_no_response_count: {{ corporate_no_response_count|default:0 }},
+                corporate_fixed_appointment_count: {{ corporate_fixed_appointment_count|default:0 }}
+            };
+        
+            var currentCorporateChartType = 'pie';
+        
+            function getTheme() {
+                return document.body.getAttribute('data-theme') || 'light';
+            }
+        
+            function getLabelColors() {
+                return getTheme() === 'dark' ? ['white', 'white', 'white', 'white', 'white', 'white'] 
+                                             : ['black', 'black', 'black', 'black', 'black', 'black'];
+            }
+        
+            var corporateChartOptions = {
+                chart: {
+                    height: 153,
+                    type: currentCorporateChartType
+                },
+                series: [
+                    corporateChartData.corporate_callback_count,
+                    corporateChartData.corporate_follow_up_count,
+                    corporateChartData.corporate_closure_count,
+                    corporateChartData.corporate_no_response_count,
+                    corporateChartData.corporate_fixed_appointment_count,
+                    corporateChartData.total_corporate_count
+                ],
+                labels: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                colors: [
+                    'var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.83)', 'rgba(var(--bs-theme-rgb),.77)',
+                    'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.52)', 'rgba(var(--bs-theme-rgb),.32)'
+                ],
+                stroke: { show: false },
+                plotOptions: {
+                    pie: {
+                        dataLabels: { style: { colors: getLabelColors() } }
+                    }
+                },
+                legend: {
+                    position: 'right',
+                    labels: { colors: getLabelColors() }
+                }
+            };
+        
+            var corporateChart = new ApexCharts(document.querySelector("#corporatePieChart"), corporateChartOptions);
+            corporateChart.render();
+        
+            function updateCorporateChartLabels() {
+                corporateChart.updateOptions({
+                    legend: { labels: { colors: getLabelColors() } },
+                    plotOptions: { pie: { dataLabels: { style: { colors: getLabelColors() } } } }
+                });
+            }
+        
+            var observer = new MutationObserver(updateCorporateChartLabels);
+            observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+        
+            function updateCorporateChartType(type) {
+                currentCorporateChartType = type;
+                var newOptions = { chart: { type: type } };
+        
+                if (type === 'bar') {
+                    newOptions.series = [{
+                        name: 'Corporate Training Status',
+                        data: [
+                            corporateChartData.corporate_callback_count,
+                            corporateChartData.corporate_follow_up_count,
+                            corporateChartData.corporate_closure_count,
+                            corporateChartData.corporate_no_response_count,
+                            corporateChartData.corporate_fixed_appointment_count,
+                            corporateChartData.total_corporate_count
+                        ]
+                    }];
+                    newOptions.xaxis = {
+                        categories: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                        labels: { show: false }
+                    };
+                    newOptions.yaxis = {
+                        labels: { style:{colors:'var(--bs-theme)',}  } // Hide Y-axis labels
+                    };
+                } else {
+                    newOptions.series = [
+                        corporateChartData.corporate_callback_count,
+                        corporateChartData.corporate_follow_up_count,
+                        corporateChartData.corporate_closure_count,
+                        corporateChartData.corporate_no_response_count,
+                        corporateChartData.corporate_fixed_appointment_count,
+                        corporateChartData.total_corporate_count
+                    ];
+                    if (type === 'donut') {
+                        newOptions.plotOptions = { pie: { donut: { size: '60%' } } };
+                    }
+                }
+        
+                corporateChart.updateOptions(newOptions);
+            }
+        
+            document.getElementById('corporate-pie-chart').addEventListener('change', function () {
+                if (this.checked) updateCorporateChartType('pie');
+            });
+            document.getElementById('corporate-bar-chart').addEventListener('change', function () {
+                if (this.checked) updateCorporateChartType('bar');
+            });
+            document.getElementById('corporate-line-chart').addEventListener('change', function () {
+                if (this.checked) updateCorporateChartType('donut');
+            });
+        
+            document.getElementById('corporateProfileDropdown').addEventListener('change', function () {
+                var selectedUsername = this.value;
+                var userDataCorporate = {{ role_wise_corporate_count|safe }};
+        
+                if (selectedUsername) {
+                    var selectedRole = Object.keys(userDataCorporate).find(role => userDataCorporate[role][selectedUsername]);
+                    var userStats = userDataCorporate[selectedRole][selectedUsername];
+        
+                    corporateChartData.corporate_callback_count = userStats.callback || 0;
+                    corporateChartData.corporate_follow_up_count = userStats.follow_up || 0;
+                    corporateChartData.corporate_closure_count = userStats.closure || 0;
+                    corporateChartData.corporate_no_response_count = userStats.no_response || 0;
+                    corporateChartData.corporate_fixed_appointment_count = userStats['Fixed Appointment'] || 0;
+                    corporateChartData.total_corporate_count = 
+                        corporateChartData.corporate_callback_count + 
+                        corporateChartData.corporate_follow_up_count + 
+                        corporateChartData.corporate_closure_count + 
+                        corporateChartData.corporate_no_response_count + 
+                        corporateChartData.corporate_fixed_appointment_count;
+        
+                    var updatedSeries;
+                    if (currentCorporateChartType === 'bar') {
+                        updatedSeries = [{
+                            name: 'Corporate Training Status',
+                            data: [
+                                corporateChartData.corporate_callback_count,
+                                corporateChartData.corporate_follow_up_count,
+                                corporateChartData.corporate_closure_count,
+                                corporateChartData.corporate_no_response_count,
+                                corporateChartData.corporate_fixed_appointment_count,
+                                corporateChartData.total_corporate_count
+                            ]
+                        }];
+                    } else {
+                        updatedSeries = [
+                            corporateChartData.corporate_callback_count,
+                            corporateChartData.corporate_follow_up_count,
+                            corporateChartData.corporate_closure_count,
+                            corporateChartData.corporate_no_response_count,
+                            corporateChartData.corporate_fixed_appointment_count,
+                            corporateChartData.total_corporate_count
+                        ];
+                    }
+        
+                    corporateChart.updateOptions({ series: updatedSeries });
+                }
+            });
+        });                
+    </script>
+
+    <!-- working days part -->
+    <script>
+        // working days part
+        document.addEventListener("DOMContentLoaded", function () {
+            const monthDropdownContainer = document.querySelector("#month-dropdown-container");
+            const monthDropdown = document.querySelector("#month-dropdown");
+            const emailDropdown = document.querySelector("#email-dropdown");
+            const workingDaysLabel = document.querySelector("#working-days-label");
+            const pieChartContainer = document.querySelector("#pie-chart-working-days");
+            const barChartContainer = document.querySelector("#bar-chart-working-days");
+            const lineChartContainer = document.querySelector("#line-chart-working-days");
+            const radioPie = document.querySelector("#pie-chart-radio");
+            const radioBar = document.querySelector("#bar-chart-radio");
+            const radioLine = document.querySelector("#line-chart-radio");
+        
+            function getCurrentMonth() {
+                const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                return monthNames[new Date().getMonth()];
+            }
+        
+            monthDropdown.value = getCurrentMonth();
+        
+            let pieChart, barChart, lineChart;
+        
+            function renderPieChart(workingDays, leaveTaken, balanceLeave) {
+                const options = {
+                    series: [workingDays, leaveTaken, balanceLeave],
+                    chart: { type: 'pie', height: 130 },
+                    labels: ['Worked Days', 'Leave Taken', 'Balance Leave'],
+                    colors: ['var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.32)'],
+                    tooltip: { y: { formatter: (val) => val + " Days" } },
+                    dataLabels: {
+                        enabled: true,
+                        style: {
+                            fontSize: '12px',
+                           
+                            colors: ['#ffffff'] // All text in white
+                        }
+                    },
+                    legend: {
+                        labels: {
+                            colors: 'getLabelColors()' // Legend text in white
+                        }
+                    },
+                    stroke: { show: false } // Remove border
+                };
+        
+                if (pieChart) {
+                    pieChart.updateOptions(options);
+                    pieChart.updateSeries([workingDays, leaveTaken, balanceLeave]);
+                } else {
+                    pieChart = new ApexCharts(pieChartContainer, options);
+                    pieChart.render();
+                }
+            }
+        
+            function renderBarChart(workingDaysInMonth, workingDays, leaveTaken, balanceLeave) {
+                const options = {
+                    chart: { type: 'bar', height: 130 },
+                    plotOptions: { bar: { horizontal: false, columnWidth: '40%', endingShape: 'rounded' } },
+                    series: [{ name: 'Days', data: [workingDaysInMonth, workingDays, leaveTaken, balanceLeave] }],
+                    xaxis: { 
+                        categories: ['Month', 'Emp Days', 'Leave', 'Balance'],
+                        labels: { 
+                            style: { fontSize: '14px',  colors: 'var(--bs-theme)' } // X-axis labels in white
+                        }
+                    },
+                    yaxis: {
+                        labels: {
+                            style: { fontSize: '12px',  colors: 'var(--bs-theme)' } // Y-axis labels in white
+                        }
+                    },
+                    tooltip: { y: { formatter: (val) => val + " Days" } },
+                    colors: ['var(--bs-theme)']
+                };
+        
+                if (barChart) {
+                    barChart.updateOptions(options);
+                    barChart.updateSeries([{ name: 'Days', data: [workingDaysInMonth, workingDays, leaveTaken, balanceLeave] }]);
+                } else {
+                    barChart = new ApexCharts(barChartContainer, options);
+                    barChart.render();
+                }
+            }
+        
+            function renderLineChart(months, workedDays, leaveTaken, balanceLeave) {
+                const options = {
+                    chart: { type: 'line', height: 130 },
+                    stroke: { width: 1.5 },
+                    series: [
+                        { name: 'Worked Days', data: workedDays, color: '#008FFB' }, 
+                        { name: 'Leave Taken', data: leaveTaken, color: '#FF4560' },  
+                        { name: 'Balance Leave', data: balanceLeave, color: '#00E396' }  
+                    ],
+                    xaxis: { 
+                        categories: months, 
+                        labels: { 
+                            style: { fontSize: '12px',  colors: 'var(--bs-theme)' } // X-axis labels in white
+                        }
+                    },
+                    yaxis: {
+                        labels: {
+                            style: { fontSize: '12px',  colors: 'var(--bs-theme)' } // Y-axis labels in white
+                        }
+                    },
+                    tooltip: { y: { formatter: (val) => val + " Days" } },
+                    legend: {
+                        labels: {
+                            colors: 'getLabelColors()', // Legend text color in white
+                            useSeriesColors: false
+                        }
+                    }
+                };
+        
+                if (lineChart) {
+                    lineChart.updateOptions(options);
+                    lineChart.updateSeries([
+                        { name: 'Worked Days', data: workedDays },
+                        { name: 'Leave Taken', data: leaveTaken },
+                        { name: 'Balance Leave', data: balanceLeave }
+                    ]);
+                } else {
+                    lineChart = new ApexCharts(lineChartContainer, options);
+                    lineChart.render();
+                }
+            }
+        
+            function fetchData() {
+                const selectedMonth = monthDropdown.value;
+                const selectedEmail = emailDropdown.value;
+        
+                fetch(`/fetch-month-data-manager/?month=${selectedMonth}&email=${selectedEmail}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            document.querySelector("#working-days-in-month").textContent = data.working_days_in_month;
+                            renderPieChart(data.working_days, data.leave_taken, data.balance_leave);
+                            renderBarChart(data.working_days_in_month, data.working_days, data.leave_taken, data.balance_leave);
+                        } else {
+                            alert("Failed to fetch data for " + selectedMonth);
+                        }
+                    })
+                    .catch(error => console.error("Error fetching data:", error));
+        
+                workingDaysLabel.textContent = `Working Days in ${selectedMonth}:`;
+            }
+        
+            function fetchLineChartData() {
+                const selectedEmail = emailDropdown.value;
+        
+                fetch(`/fetch-line-chart-data/?email=${selectedEmail}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            renderLineChart(data.months, data.worked_days, data.leave_taken, data.balance_leave);
+                        } else {
+                            alert("Failed to fetch data for Line Chart");
+                        }
+                    })
+                    .catch(error => console.error("Error fetching line chart data:", error));
+            }
+        
+            function toggleMonthDropdown() {
+                if (radioLine.checked) {
+                    monthDropdownContainer.style.display = "none";  
+                    fetchLineChartData();
+                } else {
+                    monthDropdownContainer.style.display = "block";  
+                    fetchData();
+                }
+            }
+        
+            monthDropdown.addEventListener("change", fetchData);
+            emailDropdown.addEventListener("change", function () {
+                if (radioLine.checked) {
+                    fetchLineChartData();
+                } else {
+                    fetchData();
+                }
+            });
+        
+            radioPie.addEventListener("change", function () {
+                pieChartContainer.style.display = 'block';
+                barChartContainer.style.display = 'none';
+                lineChartContainer.style.display = 'none';
+                toggleMonthDropdown();
+            });
+        
+            radioBar.addEventListener("change", function () {
+                pieChartContainer.style.display = 'none';
+                barChartContainer.style.display = 'block';
+                lineChartContainer.style.display = 'none';
+                toggleMonthDropdown();
+            });
+        
+            radioLine.addEventListener("change", function () {
+                pieChartContainer.style.display = 'none';
+                barChartContainer.style.display = 'none';
+                lineChartContainer.style.display = 'block';
+                toggleMonthDropdown();
+            });
+        
+            fetchData();
+            toggleMonthDropdown();
+        });
+        
+    </script>
+    <!-- working days part end-->
+
+{% endblock %}
+
+{% block content %}
+	<!-- BEGIN row -->
+	<div class="row">
+         <!-- working days part -->
+         <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3">
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">WORKING DAYS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+
+                    <!-- Dropdown Selection -->
+                    <div class="mb-3 d-flex align-items-center">
+                        <!-- Month Dropdown -->
+                        <div id="month-dropdown-container">
+                            <select id="month-dropdown" class="form-select" style="width: 100px;">
+                                <option value="Jan">Jan</option>
+                                <option value="Feb">Feb</option>
+                                <option value="Mar">Mar</option>
+                                <option value="Apr">Apr</option>
+                                <option value="May">May</option>
+                                <option value="Jun">Jun</option>
+                                <option value="Jul">Jul</option>
+                                <option value="Aug">Aug</option>
+                                <option value="Sep">Sept</option>
+                                <option value="Oct">Oct</option>
+                                <option value="Nov">Nov</option>
+                                <option value="Dec">Dec</option>
+                            </select>
+                        </div>
+
+                        <!-- Email Dropdown -->
+                        <div>
+                            <select id="email-dropdown" class="form-select" style="width: 200px; margin-left: 10px;">
+                                {% for email in email_list %}
+                                    <option value="{{ email }}" {% if email == selected_email %}selected{% endif %}>{{ email }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    
+
+                    <!-- Pie Chart -->
+                    <div id="pie-chart-working-days" style="width: 100%; height: 150px;"></div>
+                    <div id="bar-chart-working-days" style="width: 100%; height: 150px; display: none;"></div>
+                    <div id="line-chart-working-days" style="width: 100%; height: 150px; display: none;"></div>
+
+                    <!-- Radio buttons to switch between Pie and Bar chart -->
+                    <div class="mb-3">
+                        <input type="radio" id="pie-chart-radio" name="chart-type" checked> Pie Chart
+                        <input type="radio" id="bar-chart-radio" name="chart-type" style="margin-left: 10px;"> Bar Chart
+                        <input type="radio" id="line-chart-radio" name="chart-type" style="margin-left: 10px;"> Line Chart
+                    </div>
+
+                    <!-- Show only "Working Days in Month" -->
+                    <div class="small text-muted">
+                        <div class="d-flex align-items-center mb-1">
+                            <i class="fa fa-clock fa-fw me-2 text-primary"></i>
+                            <span id="working-days-label" class="fw-bold">
+                                Working Days in Jan:
+                            </span>
+                            <span id="working-days-in-month" class="ms-1"><strong>{{ working_days_in_month }} Days</strong></span>
+                        </div>
+                    </div>
+                    
+                </div>
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+
+                <!-- END card-body -->
+            </div>
+            <!-- END card -->
+        </div>
+         <!-- working days part end -->
+        {% if role_wise_count.Manager and role_wise_count.Manager|length > 0 %}
+        <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3" style="height: auto; min-height: 325px;">  <!-- Increased by 100px -->
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">CAMPUS TRAINING STATUS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+        
+                    <!-- Dropdown: values populated dynamically -->
+                    <div class="d-flex align-items-center mb-3">
+                        <!-- Profile Dropdown -->
+                        <div  style="width: 40%;">
+                            <select id="profileDropdown" class="form-select">
+                                <option value="" disabled selected>Select Profile</option>
+                                {% for role, users in role_wise_count.items %}
+                                    {% for username in users.keys %}
+                                        <option value="{{ username }}">{{ username }}</option>
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+        
+                        
+                        <h6 class="mb-0 ms-3">NUMBER OF CALLS: {{ total_count }}</h6>
+                    </div>
+        
+        
+                    <!-- BEGIN chart -->
+                    <div class="ratio ratio-16x9" id="chart-container" style="height: 120px; display: flex; justify-content: center; margin-bottom:0px;">  <!-- Increased by 100px -->
+                        <div id="campusPieChart" style="height: 100%;"></div>
+                    </div>                    
+                    <!-- END chart -->
+                </div>
+                <!-- END card-body -->
+                 <!-- Chart Type Selection -->
+                 <div class="ms-3 mb-3">
+                    <label class="me-3">
+                        <input type="radio" name="chart-type" id="pie-chart" checked> Pie Chart
+                    </label>
+                    <label class="me-3">
+                        <input type="radio" name="chart-type" id="bar-chart"> Bar Chart
+                    </label>
+                    <label>
+                        <input type="radio" name="chart-type" id="line-chart"> Donut Chart
+                    </label>
+                </div>
+        
+                <!-- BEGIN card-arrow -->
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+                <!-- END card-arrow -->
+            </div>
+            <!-- END card -->
+        </div>                
+        {% endif %}
+
+        {% if role_wise_placement_count.Manager and role_wise_placement_count.Manager|length > 0 %}
+        <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3" style="height: auto; min-height: 325px;">
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">PLACEMENT TRAINING STATUS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+        
+                    <!-- Dropdown: values populated dynamically -->
+                    <div class="d-flex align-items-center mb-3">
+
+                        <!-- Profile Dropdown -->
+                        <div  style="width: 40%;">
+                            <select id="placementProfileDropdown" class="form-select">
+                                <option value="" disabled selected>Select Profile</option>
+                                {% for role, users in role_wise_placement_count.items %}
+                                    {% for username in users.keys %}
+                                        <option value="{{ username }}">{{ username }}</option>
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+        
+                        
+                        <h6 class="mb-0 ms-3">NUMBER OF CALLS: {{ total_placement_count }}</h6>
+                    </div>
+        
+        
+                    <!-- BEGIN chart -->
+                    <div class="ratio ratio-16x9 mb-3" id="placement-chart-container" style="height:120px; display: flex; justify-content: center;">
+                        <div id="placementPieChart" style="height:100%;"></div>
+                    </div>
+                    <!-- END chart -->
+                </div>
+                <!-- END card-body -->
+                 <!-- Chart Type Selection -->
+                 <div class="mb-3 ms-3">
+                    <label class="me-3">
+                        <input type="radio" name="placement-chart-type" id="placement-pie-chart" checked> Pie Chart
+                    </label>
+                    <label class="me-3">
+                        <input type="radio" name="placement-chart-type" id="placement-bar-chart"> Bar Chart
+                    </label>
+                    <label>
+                        <input type="radio" name="placement-chart-type" id="placement-line-chart"> Donut Chart
+                    </label>
+                </div>
+        
+                <!-- BEGIN card-arrow -->
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+                <!-- END card-arrow -->
+            </div>
+
+            <!-- END card -->
+        </div>
+        {% endif %}
+
+        {% if role_wise_lateral_count.Manager and role_wise_lateral_count.Manager|length > 0 %}
+        <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3" style="height: auto; min-height: 325px;">
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">LATERAL TRAINING STATUS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+        
+                    <!-- Dropdown: values populated dynamically -->
+                    <div class="d-flex align-items-center mb-3">
+
+                        <!-- Profile Dropdown -->
+                        <div  style="width: 40%;">
+                            <select id="lateralProfileDropdown" class="form-select">
+                                <option value="" disabled selected>Select Profile</option>
+                                {% for role, users in role_wise_lateral_count.items %}
+                                    {% for username in users.keys %}
+                                        <option value="{{ username }}">{{ username }}</option>
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+        
+                        
+                        <h6 class="mb-0 ms-3">NUMBER OF CALLS: {{ total_lateral_count }}</h6>
+                    </div>
+        
+        
+                    <!-- BEGIN chart -->
+                    <div class="ratio ratio-16x9 mb-3" id="lateral-chart-container" style="height:120px; display: flex; justify-content: center;">
+                        <div id="lateralPieChart" style="height:100%;"></div>
+                    </div>
+                    <!-- END chart -->
+                </div>
+                <!-- END card-body -->
+                 <!-- Chart Type Selection -->
+                 <div class="mb-3 ms-3">
+                    <label class="me-3">
+                        <input type="radio" name="lateral-chart-type" id="lateral-pie-chart" checked> Pie Chart
+                    </label>
+                    <label class="me-3">
+                        <input type="radio" name="lateral-chart-type" id="lateral-bar-chart"> Bar Chart
+                    </label>
+                    <label>
+                        <input type="radio" name="lateral-chart-type" id="lateral-line-chart"> Donut Chart
+                    </label>
+                </div>
+        
+                <!-- BEGIN card-arrow -->
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+                <!-- END card-arrow -->
+            </div>
+            <!-- END card -->
+        </div>
+        {% endif %}
+
+        {% if role_wise_corporate_count.Manager and role_wise_corporate_count.Manager|length > 0 %}
+        <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3" style="height: auto; min-height: 325px;">
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">CORPORATE TRAINING STATUS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+        
+                    <!-- Dropdown: values populated dynamically -->
+                    <div class="d-flex flex-column  ">
+
+                        <!-- Profile Dropdown -->
+                        <div class="mb-3" style="width: 40%;">
+                            <select id="corporateProfileDropdown" class="form-select">
+                                <option value="" disabled selected>Select Profile</option>
+                                {% for role, users in role_wise_corporate_count.items %}
+                                    {% for username in users.keys %}
+                                        <option value="{{ username }}">{{ username }}</option>
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+        
+                        <!-- Chart Type Selection -->
+                        <div>
+                            <label class="me-3">
+                                <input type="radio" name="corporate-chart-type" id="corporate-pie-chart" checked> Pie Chart
+                            </label>
+                            <label class="me-3">
+                                <input type="radio" name="corporate-chart-type" id="corporate-bar-chart"> Bar Chart
+                            </label>
+                            <label>
+                                <input type="radio" name="corporate-chart-type" id="corporate-line-chart"> Donut Chart
+                            </label>
+                        </div>
+                    </div>
+        
+                    <p></p>
+                    <h6>NUMBER OF CALLS: {{ total_corporate_count }}</h6>
+        
+                    <!-- BEGIN chart -->
+                    <div class="ratio ratio-16x9 mb-3" id="corporate-chart-container" style="height:120px; display: flex; justify-content: center;">
+                        <div id="corporatePieChart" style="height:100%;"></div>
+                    </div>
+                    <!-- END chart -->
+                </div>
+                <!-- END card-body -->
+        
+                <!-- BEGIN card-arrow -->
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+                <!-- END card-arrow -->
+            </div>
+            <!-- END card -->
+        </div>
+        {% endif %}  
+	</div>
+	<!-- END row -->
+{% endblock %}
+
+
+
+<!--<script>
+        var statusData = {{ role_wise_count|safe }};  // Convert Django dictionary to JSON
+    
+        // Function to update user details
+        function updateUserData(selectedUser) {
+            var userDataDiv = document.getElementById("userData");
+            userDataDiv.innerHTML = ""; // Clear previous content
+    
+            // Find user data
+            let userDetails = null;
+            for (let role in statusData) {
+                if (selectedUser in statusData[role]) {
+                    userDetails = statusData[role][selectedUser];
+                    break;
+                }
+            }
+    
+            if (userDetails) {
+                let resultHtml = "<ul>";
+                let hasValidData = false; // Flag to check if any non-zero data exists
+    
+                for (let key in userDetails) {
+                    if (userDetails[key] !== 0) {  // Only display non-zero values
+                        resultHtml += `<li><strong>${key}:</strong> ${userDetails[key]}</li>`;
+                        hasValidData = true;
+                    }
+                }
+    
+                resultHtml += "</ul>";
+                userDataDiv.innerHTML = hasValidData ? resultHtml : "<p>No relevant data available.</p>";
+                
+                // Update Chart
+                updateChart(selectedUser, userDetails);
+            } else {
+                userDataDiv.innerHTML = "<p>No data found for this user.</p>";
+            }
+        }
+    
+        // Function to update chart based on selected user and chart type
+        function updateChart(selectedUser, userDetails) {
+            if (!userDetails) return;
+    
+            let chartType = document.querySelector('input[name="chart-type"]:checked').id;
+            let chartLabels = Object.keys(userDetails);
+            let chartValues = Object.values(userDetails);
+    
+            let chartCanvas = document.getElementById("userChart").getContext("2d");
+    
+            // Destroy existing chart instance before creating a new one
+            if (window.myChart) {
+                window.myChart.destroy();
+            }
+    
+            // Define chart configuration
+            let chartConfig = {
+                type: chartType === "pie-chart" ? "pie" : (chartType === "bar-chart" ? "bar" : "doughnut"),
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: `Data for ${selectedUser}`,
+                        data: chartValues,
+                        backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56", "#4CAF50", "#FF9800"],
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            };
+    
+            // Create new chart instance
+            window.myChart = new Chart(chartCanvas, chartConfig);
+        }
+    
+        // Event listener for Profile Dropdown
+        document.getElementById("profileDropdown").addEventListener("change", function() {
+            let selectedUser = this.value;
+            updateUserData(selectedUser);
+        });
+    
+        // Event listeners for chart type radio buttons
+        document.querySelectorAll('input[name="chart-type"]').forEach(radio => {
+            radio.addEventListener("change", function() {
+                let selectedUser = document.getElementById("profileDropdown").value;
+                if (selectedUser) {
+                    updateUserData(selectedUser);
+                }
+            });
+        });
+    </script>
+    
+    <script>
+        var placementStatusData = {{ role_wise_placement_count|safe }};  // Convert Django dictionary to JSON
+    
+        // Function to update user details for placement training
+        function updatePlacementUserData(selectedUser) {
+            var userDataDiv = document.getElementById("placementUserData");
+            userDataDiv.innerHTML = ""; // Clear previous content
+    
+            // Find user data
+            let userDetails = null;
+            for (let role in placementStatusData) {
+                if (selectedUser in placementStatusData[role]) {
+                    userDetails = placementStatusData[role][selectedUser];
+                    break;
+                }
+            }
+    
+            if (userDetails) {
+                let resultHtml = "<ul>";
+                let hasValidData = false; // Flag to check if any non-zero data exists
+    
+                for (let key in userDetails) {
+                    if (userDetails[key] !== 0) {  // Only display non-zero values
+                        resultHtml += `<li><strong>${key}:</strong> ${userDetails[key]}</li>`;
+                        hasValidData = true;
+                    }
+                }
+    
+                resultHtml += "</ul>";
+                userDataDiv.innerHTML = hasValidData ? resultHtml : "<p>No relevant data available.</p>";
+                
+                // Update Chart
+                updatePlacementChart(selectedUser, userDetails);
+            } else {
+                userDataDiv.innerHTML = "<p>No data found for this user.</p>";
+            }
+        }
+    
+        // Function to update chart based on selected user and chart type for placement training
+        function updatePlacementChart(selectedUser, userDetails) {
+            if (!userDetails) return;
+    
+            let chartType = document.querySelector('input[name="placement-chart-type"]:checked').id;
+            let chartLabels = Object.keys(userDetails);
+            let chartValues = Object.values(userDetails);
+    
+            let chartCanvas = document.getElementById("placementUserChart").getContext("2d");
+    
+            // Destroy existing chart instance before creating a new one
+            if (window.placementChart) {
+                window.placementChart.destroy();
+            }
+    
+            // Define chart configuration
+            let chartConfig = {
+                type: chartType === "placement-pie-chart" ? "pie" : (chartType === "placement-bar-chart" ? "bar" : "doughnut"),
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: `Data for ${selectedUser}`,
+                        data: chartValues,
+                        backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56", "#4CAF50", "#FF9800"],
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            };
+    
+            // Create new chart instance
+            window.placementChart = new Chart(chartCanvas, chartConfig);
+        }
+    
+        // Event listener for Placement Profile Dropdown
+        document.getElementById("placementProfileDropdown").addEventListener("change", function() {
+            let selectedUser = this.value;
+            updatePlacementUserData(selectedUser);
+        });
+    
+        // Event listeners for Placement chart type radio buttons
+        document.querySelectorAll('input[name="placement-chart-type"]').forEach(radio => {
+            radio.addEventListener("change", function() {
+                let selectedUser = document.getElementById("placementProfileDropdown").value;
+                if (selectedUser) {
+                    updatePlacementUserData(selectedUser);
+                }
+            });
+        });
+    </script>
+
+    <script>
+        var lateralStatusData = {{ role_wise_lateral_count|safe }};  // Convert Django dictionary to JSON
+
+        // Function to update user details for lateral training
+        function updateLateralUserData(selectedUser) {
+            var userDataDiv = document.getElementById("lateralUserData");
+            userDataDiv.innerHTML = ""; // Clear previous content
+
+            // Find user data
+            let userDetails = null;
+            for (let role in lateralStatusData) {
+                if (selectedUser in lateralStatusData[role]) {
+                    userDetails = lateralStatusData[role][selectedUser];
+                    break;
+                }
+            }
+
+            if (userDetails) {
+                let resultHtml = "<ul>";
+                let hasValidData = false; // Flag to check if any non-zero data exists
+
+                for (let key in userDetails) {
+                    if (userDetails[key] !== 0) {  // Only display non-zero values
+                        resultHtml += `<li><strong>${key}:</strong> ${userDetails[key]}</li>`;
+                        hasValidData = true;
+                    }
+                }
+
+                resultHtml += "</ul>";
+                userDataDiv.innerHTML = hasValidData ? resultHtml : "<p>No relevant data available.</p>";
+                
+                // Update Chart
+                updateLateralChart(selectedUser, userDetails);
+            } else {
+                userDataDiv.innerHTML = "<p>No data found for this user.</p>";
+            }
+        }
+
+        // Function to update chart based on selected user and chart type for lateral training
+        function updateLateralChart(selectedUser, userDetails) {
+            if (!userDetails) return;
+
+            let chartType = document.querySelector('input[name="lateral-chart-type"]:checked').id;
+            let chartLabels = Object.keys(userDetails);
+            let chartValues = Object.values(userDetails);
+
+            let chartCanvas = document.getElementById("lateralUserChart").getContext("2d");
+
+            // Destroy existing chart instance before creating a new one
+            if (window.lateralChart) {
+                window.lateralChart.destroy();
+            }
+
+            // Define chart configuration
+            let chartConfig = {
+                type: chartType === "lateral-pie-chart" ? "pie" : (chartType === "lateral-bar-chart" ? "bar" : "doughnut"),
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: `Data for ${selectedUser}`,
+                        data: chartValues,
+                        backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56", "#4CAF50", "#FF9800"],
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            };
+
+            // Create new chart instance
+            window.lateralChart = new Chart(chartCanvas, chartConfig);
+        }
+
+        // Event listener for Lateral Profile Dropdown
+        document.getElementById("lateralProfileDropdown").addEventListener("change", function() {
+            let selectedUser = this.value;
+            updateLateralUserData(selectedUser);
+        });
+
+        // Event listeners for Lateral chart type radio buttons
+        document.querySelectorAll('input[name="lateral-chart-type"]').forEach(radio => {
+            radio.addEventListener("change", function() {
+                let selectedUser = document.getElementById("lateralProfileDropdown").value;
+                if (selectedUser) {
+                    updateLateralUserData(selectedUser);
+                }
+            });
+        });
+    </script>
+
+    <script>
+        var corporateStatusData = {{ role_wise_corporate_count|safe }};  // Convert Django dictionary to JSON
+    
+        // Function to update user details for corporate training
+        function updateCorporateUserData(selectedUser) {
+            var userDataDiv = document.getElementById("corporateUserData");
+            userDataDiv.innerHTML = ""; // Clear previous content
+    
+            // Find user data
+            let userDetails = null;
+            for (let role in corporateStatusData) {
+                if (selectedUser in corporateStatusData[role]) {
+                    userDetails = corporateStatusData[role][selectedUser];
+                    break;
+                }
+            }
+    
+            if (userDetails) {
+                let resultHtml = "<ul>";
+                let hasValidData = false; // Flag to check if any non-zero data exists
+    
+                for (let key in userDetails) {
+                    if (userDetails[key] !== 0) {  // Only display non-zero values
+                        resultHtml += `<li><strong>${key}:</strong> ${userDetails[key]}</li>`;
+                        hasValidData = true;
+                    }
+                }
+    
+                resultHtml += "</ul>";
+                userDataDiv.innerHTML = hasValidData ? resultHtml : "<p>No relevant data available.</p>";
+                
+                // Update Chart
+                updateCorporateChart(selectedUser, userDetails);
+            } else {
+                userDataDiv.innerHTML = "<p>No data found for this user.</p>";
+            }
+        }
+    
+        // Function to update chart based on selected user and chart type for corporate training
+        function updateCorporateChart(selectedUser, userDetails) {
+            if (!userDetails) return;
+    
+            let chartType = document.querySelector('input[name="corporate-chart-type"]:checked').id;
+            let chartLabels = Object.keys(userDetails);
+            let chartValues = Object.values(userDetails);
+    
+            let chartCanvas = document.getElementById("corporateUserChart").getContext("2d");
+    
+            // Destroy existing chart instance before creating a new one
+            if (window.corporateChart) {
+                window.corporateChart.destroy();
+            }
+    
+            // Define chart configuration
+            let chartConfig = {
+                type: chartType === "corporate-pie-chart" ? "pie" : (chartType === "corporate-bar-chart" ? "bar" : "doughnut"),
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: `Data for ${selectedUser}`,
+                        data: chartValues,
+                        backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56", "#4CAF50", "#FF9800"],
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            };
+    
+            // Create new chart instance
+            window.corporateChart = new Chart(chartCanvas, chartConfig);
+        }
+    
+        // Event listener for Corporate Profile Dropdown
+        document.getElementById("corporateProfileDropdown").addEventListener("change", function() {
+            let selectedUser = this.value;
+            updateCorporateUserData(selectedUser);
+        });
+    
+        // Event listeners for Corporate chart type radio buttons
+        document.querySelectorAll('input[name="corporate-chart-type"]').forEach(radio => {
+            radio.addEventListener("change", function() {
+                let selectedUser = document.getElementById("corporateProfileDropdown").value;
+                if (selectedUser) {
+                    updateCorporateUserData(selectedUser);
+                }
+            });
+        });
+    </script>-->

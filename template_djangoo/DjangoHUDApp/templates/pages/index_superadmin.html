@@ -1,0 +1,1993 @@
+
+
+
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block css %}
+	<link href="{% static 'plugins/jvectormap-next/jquery-jvectormap.css' %}" rel="stylesheet" />
+{% endblock %}
+
+{% block js %}
+    <script src="{% static 'plugins/apexcharts/dist/apexcharts.min.js' %}"></script>
+
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Data to populate the initial chart (total counts are 0 as a placeholder)
+            var chartData = {
+                total_count: {{ total_count|default:0 }},
+                callback_total: {{ callback_total|default:0 }},
+                follow_up_total: {{ follow_up_total|default:0 }},
+                closure_total: {{ closure_total|default:0 }},
+                no_response_total: {{ no_response_total|default:0 }},
+                fixed_appointment_total: {{ fixed_appointment_total|default:0 }}
+            };
+        
+            // Initial chart type
+            var currentChartType = 'pie';
+        
+            // Function to get current theme
+            function getTheme() {
+                return document.body.getAttribute('data-theme') || 'light';
+            }
+        
+            // Function to get label colors based on theme
+            function getLabelColors() {
+                return getTheme() === 'dark' ? ['white', 'white', 'white', 'white', 'white', 'white'] 
+                                             : ['black', 'black', 'black', 'black', 'black', 'black'];
+            }
+        
+            // Chart options
+            var chartOptions = {
+                chart: {
+                    height: 153,
+                    type: currentChartType,
+                    events: {
+                        dataPointSelection: function (event, chartContext, config) {
+                            var selectedIndex = config.dataPointIndex;
+                            showDetailedInfo(selectedIndex);
+                        }
+                    }
+                },
+                series: [
+                    chartData.callback_total,
+                    chartData.follow_up_total,
+                    chartData.closure_total,
+                    chartData.no_response_total,
+                    chartData.fixed_appointment_total,
+                    chartData.total_count
+                ],
+                labels: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                colors: [
+                    'var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.83)', 'rgba(var(--bs-theme-rgb),.77)',
+                    'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.52)', 'rgba(var(--bs-theme-rgb),.32)'
+                ],
+                stroke: { show: false },
+                plotOptions: {
+                    pie: {
+                        dataLabels: {
+                            style: { colors: getLabelColors() } // Set label colors dynamically
+                        }
+                    }
+                },
+                legend: {
+                    position: 'right',
+                    labels: { colors: getLabelColors() } // Set legend label colors dynamically
+                }
+            };
+        
+            var chart = new ApexCharts(document.querySelector("#campusPieChart"), chartOptions);
+            chart.render();
+        
+            // Function to update label colors dynamically on theme change
+            function updateChartLabels() {
+                chart.updateOptions({
+                    legend: { labels: { colors: getLabelColors() } },
+                    plotOptions: { pie: { dataLabels: { style: { colors: getLabelColors() } } } }
+                });
+            }
+        
+            // Listen for theme changes
+            var observer = new MutationObserver(updateChartLabels);
+            observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+        
+            // Function to update the chart type
+            function updateChartType(type) {
+                currentChartType = type; // Store current chart type
+        
+                var newOptions = { chart: { type: type } };
+        
+                if (type === 'bar') {
+                    newOptions.series = [{
+                        name: 'Training Status',
+                        data: [
+                            chartData.callback_total,
+                            chartData.follow_up_total,
+                            chartData.closure_total,
+                            chartData.no_response_total,
+                            chartData.fixed_appointment_total,
+                            chartData.total_count
+                        ]
+                    }];
+                    newOptions.xaxis = {
+                        categories: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                        labels: { show: false }
+                    };
+                    newOptions.yaxis = {
+                        labels: { style:{colors:'var(--bs-theme)',}  } // Hide Y-axis labels
+                    };
+                } else {
+                    newOptions.series = [
+                        chartData.callback_total,
+                        chartData.follow_up_total,
+                        chartData.closure_total,
+                        chartData.no_response_total,
+                        chartData.fixed_appointment_total,
+                        chartData.total_count
+                    ];
+                    if (type === 'donut') {
+                        newOptions.plotOptions = { pie: { donut: { size: '60%' } } };
+                    }
+                }
+        
+                chart.updateOptions(newOptions);
+            }
+        
+            // Event listeners for radio buttons
+            document.getElementById('pie-chart').addEventListener('change', function () {
+                if (this.checked) updateChartType('pie');
+            });
+            document.getElementById('bar-chart').addEventListener('change', function () {
+                if (this.checked) updateChartType('bar');
+            });
+            document.getElementById('line-chart').addEventListener('change', function () {
+                if (this.checked) updateChartType('donut');
+            });
+        
+            // Event listener for dropdown selection
+            document.getElementById('profileDropdown').addEventListener('change', function () {
+                var selectedUsername = this.value;
+                var userData = {{ status_count|safe }};
+        
+                if (selectedUsername) {
+                    var selectedRole = Object.keys(userData).find(role => userData[role][selectedUsername]);
+                    var userStats = userData[selectedRole][selectedUsername];
+        
+                    chartData.callback_total = userStats.callback || 0;
+                    chartData.follow_up_total = userStats.follow_up || 0;
+                    chartData.closure_total = userStats.closure || 0;
+                    chartData.no_response_total = userStats.no_response || 0;
+                    chartData.fixed_appointment_total = userStats['Fixed Appointment'] || 0;
+                    chartData.total_count = chartData.callback_total + chartData.follow_up_total + chartData.closure_total + chartData.no_response_total + chartData.fixed_appointment_total;
+        
+                    var updatedSeries;
+                    if (currentChartType === 'bar') {
+                        updatedSeries = [{
+                            name: 'Training Status',
+                            data: [
+                                chartData.callback_total,
+                                chartData.follow_up_total,
+                                chartData.closure_total,
+                                chartData.no_response_total,
+                                chartData.fixed_appointment_total,
+                                chartData.total_count
+                            ]
+                        }];
+                    } else {
+                        updatedSeries = [
+                            chartData.callback_total,
+                            chartData.follow_up_total,
+                            chartData.closure_total,
+                            chartData.no_response_total,
+                            chartData.fixed_appointment_total,
+                            chartData.total_count
+                        ];
+                    }
+        
+                    chart.updateOptions({ series: updatedSeries });
+                }
+            });
+        });                                        
+    </script>
+    
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Data for Placement Training chart
+            var placementChartData = {
+                overall_count_placement: {{ overall_count_placement|default:0 }},
+                callback_total_count_placement: {{ callback_total_count_placement|default:0 }},
+                follow_up_total_count_placement: {{ follow_up_total_count_placement|default:0 }},
+                closure_total_count_placement: {{ closure_total_count_placement|default:0 }},
+                no_response_total_count_placement: {{ no_response_total_count_placement|default:0 }},
+                fixed_appointment_total_count_placement: {{ fixed_appointment_total_count_placement|default:0 }}
+            };
+        
+            var currentPlacementChartType = 'pie';
+        
+            function getTheme() {
+                return document.body.getAttribute('data-theme') || 'light';
+            }
+        
+            function getLabelColors() {
+                return getTheme() === 'dark' ? ['white', 'white', 'white', 'white', 'white', 'white'] 
+                                             : ['black', 'black', 'black', 'black', 'black', 'black'];
+            }
+        
+            var placementChartOptions = {
+                chart: {
+                    height: 153,
+                    type: currentPlacementChartType
+                },
+                series: [
+                    placementChartData.callback_total_count_placement,
+                    placementChartData.follow_up_total_count_placement,
+                    placementChartData.closure_total_count_placement,
+                    placementChartData.no_response_total_count_placement,
+                    placementChartData.fixed_appointment_total_count_placement,
+                    placementChartData.overall_count_placement
+                ],
+                labels: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                colors: [
+                    'var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.83)', 'rgba(var(--bs-theme-rgb),.77)',
+                    'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.52)', 'rgba(var(--bs-theme-rgb),.32)'
+                ],
+                stroke: { show: false },
+                plotOptions: {
+                    pie: {
+                        dataLabels: { style: { colors: getLabelColors() } }
+                    }
+                },
+                legend: {
+                    position: 'right',
+                    labels: { colors: getLabelColors() }
+                }
+            };
+        
+            var placementChart = new ApexCharts(document.querySelector("#placementPieChart"), placementChartOptions);
+            placementChart.render();
+        
+            function updatePlacementChartLabels() {
+                placementChart.updateOptions({
+                    legend: { labels: { colors: getLabelColors() } },
+                    plotOptions: { pie: { dataLabels: { style: { colors: getLabelColors() } } } }
+                });
+            }
+        
+            var observer = new MutationObserver(updatePlacementChartLabels);
+            observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+        
+            function updatePlacementChartType(type) {
+                currentPlacementChartType = type;
+                var newOptions = { chart: { type: type } };
+        
+                if (type === 'bar') {
+                    newOptions.series = [{
+                        name: 'Placement Status',
+                        data: [
+                            placementChartData.callback_total_count_placement,
+                            placementChartData.follow_up_total_count_placement,
+                            placementChartData.closure_total_count_placement,
+                            placementChartData.no_response_total_count_placement,
+                            placementChartData.fixed_appointment_total_count_placement,
+                            placementChartData.overall_count_placement
+                        ]
+                    }];
+                    newOptions.xaxis = {
+                        categories: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                        labels: { show: false }
+                    };
+                    newOptions.yaxis = {
+                        labels: { style:{colors:'var(--bs-theme)',}  } // Hide Y-axis labels
+                    };
+                } else {
+                    newOptions.series = [
+                        placementChartData.callback_total_count_placement,
+                        placementChartData.follow_up_total_count_placement,
+                        placementChartData.closure_total_count_placement,
+                        placementChartData.no_response_total_count_placement,
+                        placementChartData.fixed_appointment_total_count_placement,
+                        placementChartData.overall_count_placement
+                    ];
+                    if (type === 'donut') {
+                        newOptions.plotOptions = { pie: { donut: { size: '60%' } } };
+                    }
+                }
+        
+                placementChart.updateOptions(newOptions);
+            }
+        
+            document.getElementById('pie-chart-placement').addEventListener('change', function () {
+                if (this.checked) updatePlacementChartType('pie');
+            });
+            document.getElementById('bar-chart-placement').addEventListener('change', function () {
+                if (this.checked) updatePlacementChartType('bar');
+            });
+            document.getElementById('line-chart-placement').addEventListener('change', function () {
+                if (this.checked) updatePlacementChartType('donut');
+            });
+        
+            document.getElementById('placementProfileDropdown').addEventListener('change', function () {
+                var selectedUsername = this.value;
+                var userDataPlacement = {{ status_user_count_placement|safe }};
+        
+                if (selectedUsername) {
+                    var selectedRole = Object.keys(userDataPlacement).find(role => userDataPlacement[role][selectedUsername]);
+                    var userStats = userDataPlacement[selectedRole][selectedUsername];
+        
+                    placementChartData.callback_total_count_placement = userStats.callback || 0;
+                    placementChartData.follow_up_total_count_placement = userStats.follow_up || 0;
+                    placementChartData.closure_total_count_placement = userStats.closure || 0;
+                    placementChartData.no_response_total_count_placement = userStats.no_response || 0;
+                    placementChartData.fixed_appointment_total_count_placement = userStats['Fixed Appointment'] || 0;
+                    placementChartData.overall_count_placement = 
+                        placementChartData.callback_total_count_placement + 
+                        placementChartData.follow_up_total_count_placement + 
+                        placementChartData.closure_total_count_placement + 
+                        placementChartData.no_response_total_count_placement + 
+                        placementChartData.fixed_appointment_total_count_placement;
+        
+                    var updatedSeries;
+                    if (currentPlacementChartType === 'bar') {
+                        updatedSeries = [{
+                            name: 'Placement Status',
+                            data: [
+                                placementChartData.callback_total_count_placement,
+                                placementChartData.follow_up_total_count_placement,
+                                placementChartData.closure_total_count_placement,
+                                placementChartData.no_response_total_count_placement,
+                                placementChartData.fixed_appointment_total_count_placement,
+                                placementChartData.overall_count_placement
+                            ]
+                        }];
+                    } else {
+                        updatedSeries = [
+                            placementChartData.callback_total_count_placement,
+                            placementChartData.follow_up_total_count_placement,
+                            placementChartData.closure_total_count_placement,
+                            placementChartData.no_response_total_count_placement,
+                            placementChartData.fixed_appointment_total_count_placement,
+                            placementChartData.overall_count_placement
+                        ];
+                    }
+        
+                    placementChart.updateOptions({ series: updatedSeries });
+                }
+            });
+        });                        
+    </script>
+
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Data for Lateral Training chart
+            var lateralChartData = {
+                overall_count_lateral: {{ overall_count_lateral|default:0 }},
+                callback_total_count_lateral: {{ callback_total_count_lateral|default:0 }},
+                follow_up_total_count_lateral: {{ follow_up_total_count_lateral|default:0 }},
+                closure_total_count_lateral: {{ closure_total_count_lateral|default:0 }}, 
+                no_response_total_count_lateral: {{ no_response_total_count_lateral|default:0 }},
+                fixed_appointment_total_count_lateral: {{ fixed_appointment_total_count_lateral|default:0 }}
+            };
+        
+            var currentLateralChartType = 'pie';
+        
+            function getTheme() {
+                return document.body.getAttribute('data-theme') || 'light';
+            }
+        
+            function getLabelColors() {
+                return getTheme() === 'dark' ? ['white', 'white', 'white', 'white', 'white', 'white'] 
+                                             : ['black', 'black', 'black', 'black', 'black', 'black'];
+            }
+        
+            var lateralChartOptions = {
+                chart: {
+                    height: 153,
+                    type: currentLateralChartType
+                },
+                series: [
+                    lateralChartData.callback_total_count_lateral,
+                    lateralChartData.follow_up_total_count_lateral,
+                    lateralChartData.closure_total_count_lateral,
+                    lateralChartData.no_response_total_count_lateral,
+                    lateralChartData.fixed_appointment_total_count_lateral,
+                    lateralChartData.overall_count_lateral
+                ],
+                labels: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                colors: [
+                    'var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.83)', 'rgba(var(--bs-theme-rgb),.77)',
+                    'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.52)', 'rgba(var(--bs-theme-rgb),.32)'
+                ],
+                stroke: { show: false },
+                plotOptions: {
+                    pie: {
+                        dataLabels: { style: { colors: getLabelColors() } }
+                    }
+                },
+                legend: {
+                    position: 'right',
+                    labels: { colors: getLabelColors() }
+                }
+            };
+        
+            var lateralChart = new ApexCharts(document.querySelector("#lateralPieChart"), lateralChartOptions);
+            lateralChart.render();
+        
+            function updateLateralChartLabels() {
+                lateralChart.updateOptions({
+                    legend: { labels: { colors: getLabelColors() } },
+                    plotOptions: { pie: { dataLabels: { style: { colors: getLabelColors() } } } }
+                });
+            }
+        
+            var observer = new MutationObserver(updateLateralChartLabels);
+            observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+        
+            function updateLateralChartType(type) {
+                currentLateralChartType = type;
+                var newOptions = { chart: { type: type } };
+        
+                if (type === 'bar') {
+                    newOptions.series = [{
+                        name: 'Lateral Training Status',
+                        data: [
+                            lateralChartData.callback_total_count_lateral,
+                            lateralChartData.follow_up_total_count_lateral,
+                            lateralChartData.closure_total_count_lateral,
+                            lateralChartData.no_response_total_count_lateral,
+                            lateralChartData.fixed_appointment_total_count_lateral,
+                            lateralChartData.overall_count_lateral
+                        ]
+                    }];
+                    newOptions.xaxis = {
+                        categories: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                        labels: { show: false }
+                    };
+                    newOptions.yaxis = {
+                        labels: { style:{colors:'var(--bs-theme)',}  } // Hide Y-axis labels
+                    };
+                } else {
+                    newOptions.series = [
+                        lateralChartData.callback_total_count_lateral,
+                        lateralChartData.follow_up_total_count_lateral,
+                        lateralChartData.closure_total_count_lateral,
+                        lateralChartData.no_response_total_count_lateral,
+                        lateralChartData.fixed_appointment_total_count_lateral,
+                        lateralChartData.overall_count_lateral
+                    ];
+                    if (type === 'donut') {
+                        newOptions.plotOptions = { pie: { donut: { size: '60%' } } };
+                    }
+                }
+        
+                lateralChart.updateOptions(newOptions);
+            }
+        
+            document.getElementById('pie-chart-lateral').addEventListener('change', function () {
+                if (this.checked) updateLateralChartType('pie');
+            });
+            document.getElementById('bar-chart-lateral').addEventListener('change', function () {
+                if (this.checked) updateLateralChartType('bar');
+            });
+            document.getElementById('line-chart-lateral').addEventListener('change', function () {
+                if (this.checked) updateLateralChartType('donut');
+            });
+        
+            document.getElementById('lateralProfileDropdown').addEventListener('change', function () {
+                var selectedUsername = this.value;
+                var userDataLateral = {{ status_user_count_lateral|safe }};
+        
+                if (selectedUsername) {
+                    var selectedRole = Object.keys(userDataLateral).find(role => userDataLateral[role][selectedUsername]);
+                    var userStats = userDataLateral[selectedRole][selectedUsername];
+        
+                    lateralChartData.callback_total_count_lateral = userStats.callback || 0;
+                    lateralChartData.follow_up_total_count_lateral = userStats.follow_up || 0;
+                    lateralChartData.closure_total_count_lateral = userStats.closure || 0;
+                    lateralChartData.no_response_total_count_lateral = userStats.no_response || 0;
+                    lateralChartData.fixed_appointment_total_count_lateral = userStats['Fixed Appointment'] || 0;
+                    lateralChartData.overall_count_lateral = 
+                        lateralChartData.callback_total_count_lateral + 
+                        lateralChartData.follow_up_total_count_lateral + 
+                        lateralChartData.closure_total_count_lateral + 
+                        lateralChartData.no_response_total_count_lateral + 
+                        lateralChartData.fixed_appointment_total_count_lateral;
+        
+                    var updatedSeries;
+                    if (currentLateralChartType === 'bar') {
+                        updatedSeries = [{
+                            name: 'Lateral Training Status',
+                            data: [
+                                lateralChartData.callback_total_count_lateral,
+                                lateralChartData.follow_up_total_count_lateral,
+                                lateralChartData.closure_total_count_lateral,
+                                lateralChartData.no_response_total_count_lateral,
+                                lateralChartData.fixed_appointment_total_count_lateral,
+                                lateralChartData.overall_count_lateral
+                            ]
+                        }];
+                    } else {
+                        updatedSeries = [
+                            lateralChartData.callback_total_count_lateral,
+                            lateralChartData.follow_up_total_count_lateral,
+                            lateralChartData.closure_total_count_lateral,
+                            lateralChartData.no_response_total_count_lateral,
+                            lateralChartData.fixed_appointment_total_count_lateral,
+                            lateralChartData.overall_count_lateral
+                        ];
+                    }
+        
+                    lateralChart.updateOptions({ series: updatedSeries });
+                }
+            });
+        });                        
+    </script>
+
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Data for Corporate Training chart
+            var corporateChartData = {
+                overall_count_corporate: {{ overall_count_corporate|default:0 }},
+                callback_total_count_corporate: {{ callback_total_count_corporate|default:0 }},
+                follow_up_total_count_corporate: {{ follow_up_total_count_corporate|default:0 }},
+                closure_total_count_corporate: {{ closure_total_count_corporate|default:0 }},
+                no_response_total_count_corporate: {{ no_response_total_count_corporate|default:0 }},
+                fixed_appointment_total_count_corporate: {{ fixed_appointment_total_count_corporate|default:0 }}
+            };
+        
+            var currentCorporateChartType = 'pie';
+        
+            function getTheme() {
+                return document.body.getAttribute('data-theme') || 'light';
+            }
+        
+            function getLabelColors() {
+                return getTheme() === 'dark' ? ['white', 'white', 'white', 'white', 'white', 'white'] 
+                                             : ['black', 'black', 'black', 'black', 'black', 'black'];
+            }
+        
+            var corporateChartOptions = {
+                chart: {
+                    height: 153,
+                    type: currentCorporateChartType
+                },
+                series: [
+                    corporateChartData.callback_total_count_corporate,
+                    corporateChartData.follow_up_total_count_corporate,
+                    corporateChartData.closure_total_count_corporate,
+                    corporateChartData.no_response_total_count_corporate,
+                    corporateChartData.fixed_appointment_total_count_corporate,
+                    corporateChartData.overall_count_corporate
+                ],
+                labels: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                colors: [
+                    'var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.83)', 'rgba(var(--bs-theme-rgb),.77)',
+                    'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.52)', 'rgba(var(--bs-theme-rgb),.32)'
+                ],
+                stroke: { show: false },
+                plotOptions: {
+                    pie: {
+                        dataLabels: { style: { colors: getLabelColors() } }
+                    }
+                },
+                legend: {
+                    position: 'right',
+                    labels: { colors: getLabelColors() }
+                }
+            };
+        
+            var corporateChart = new ApexCharts(document.querySelector("#corporatePieChart"), corporateChartOptions);
+            corporateChart.render();
+        
+            function updateCorporateChartLabels() {
+                corporateChart.updateOptions({
+                    legend: { labels: { colors: getLabelColors() } },
+                    plotOptions: { pie: { dataLabels: { style: { colors: getLabelColors() } } } }
+                });
+            }
+        
+            var observer = new MutationObserver(updateCorporateChartLabels);
+            observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+        
+            function updateCorporateChartType(type) {
+                currentCorporateChartType = type;
+                var newOptions = { chart: { type: type } };
+        
+                if (type === 'bar') {
+                    newOptions.series = [{
+                        name: 'Corporate Training Status',
+                        data: [
+                            corporateChartData.callback_total_count_corporate,
+                            corporateChartData.follow_up_total_count_corporate,
+                            corporateChartData.closure_total_count_corporate,
+                            corporateChartData.no_response_total_count_corporate,
+                            corporateChartData.fixed_appointment_total_count_corporate,
+                            corporateChartData.overall_count_corporate
+                        ]
+                    }];
+                    newOptions.xaxis = {
+                        categories: ['Callback', 'Follow-up', 'Closure', 'No Response', 'Fixed Appointment', 'Total'],
+                        labels: { show: false }
+                    };
+                    newOptions.yaxis = {
+                        labels: { style:{colors:'var(--bs-theme)',}  } // Hide Y-axis labels
+                    };
+                } else {
+                    newOptions.series = [
+                        corporateChartData.callback_total_count_corporate,
+                        corporateChartData.follow_up_total_count_corporate,
+                        corporateChartData.closure_total_count_corporate,
+                        corporateChartData.no_response_total_count_corporate,
+                        corporateChartData.fixed_appointment_total_count_corporate,
+                        corporateChartData.overall_count_corporate
+                    ];
+                    if (type === 'donut') {
+                        newOptions.plotOptions = { pie: { donut: { size: '60%' } } };
+                    }
+                }
+        
+                corporateChart.updateOptions(newOptions);
+            }
+        
+            document.getElementById('pie-chart-corporate').addEventListener('change', function () {
+                if (this.checked) updateCorporateChartType('pie');
+            });
+            document.getElementById('bar-chart-corporate').addEventListener('change', function () {
+                if (this.checked) updateCorporateChartType('bar');
+            });
+            document.getElementById('line-chart-corporate').addEventListener('change', function () {
+                if (this.checked) updateCorporateChartType('donut');
+            });
+        
+            document.getElementById('corporateProfileDropdown').addEventListener('change', function () {
+                var selectedUsername = this.value;
+                var userDataCorporate = {{ status_user_count_corporate|safe }};
+        
+                if (selectedUsername) {
+                    var selectedRole = Object.keys(userDataCorporate).find(role => userDataCorporate[role][selectedUsername]);
+                    var userStats = userDataCorporate[selectedRole][selectedUsername];
+        
+                    corporateChartData.callback_total_count_corporate = userStats.callback || 0;
+                    corporateChartData.follow_up_total_count_corporate = userStats.follow_up || 0;
+                    corporateChartData.closure_total_count_corporate = userStats.closure || 0;
+                    corporateChartData.no_response_total_count_corporate = userStats.no_response || 0;
+                    corporateChartData.fixed_appointment_total_count_corporate = userStats['Fixed Appointment'] || 0;
+                    corporateChartData.overall_count_corporate = 
+                        corporateChartData.callback_total_count_corporate + 
+                        corporateChartData.follow_up_total_count_corporate + 
+                        corporateChartData.closure_total_count_corporate + 
+                        corporateChartData.no_response_total_count_corporate + 
+                        corporateChartData.fixed_appointment_total_count_corporate;
+        
+                    var updatedSeries;
+                    if (currentCorporateChartType === 'bar') {
+                        updatedSeries = [{
+                            name: 'Corporate Training Status',
+                            data: [
+                                corporateChartData.callback_total_count_corporate,
+                                corporateChartData.follow_up_total_count_corporate,
+                                corporateChartData.closure_total_count_corporate,
+                                corporateChartData.no_response_total_count_corporate,
+                                corporateChartData.fixed_appointment_total_count_corporate,
+                                corporateChartData.overall_count_corporate
+                            ]
+                        }];
+                    } else {
+                        updatedSeries = [
+                            corporateChartData.callback_total_count_corporate,
+                            corporateChartData.follow_up_total_count_corporate,
+                            corporateChartData.closure_total_count_corporate,
+                            corporateChartData.no_response_total_count_corporate,
+                            corporateChartData.fixed_appointment_total_count_corporate,
+                            corporateChartData.overall_count_corporate
+                        ];
+                    }
+        
+                    corporateChart.updateOptions({ series: updatedSeries });
+                }
+            });
+        });                        
+    </script>
+
+  <!-- working days part -->
+  <script>
+    // working days part
+    document.addEventListener("DOMContentLoaded", function () {
+        const monthDropdownContainer = document.querySelector("#month-dropdown-container");
+        const monthDropdown = document.querySelector("#month-dropdown");
+        const emailDropdown = document.querySelector("#email-dropdown");
+        const workingDaysLabel = document.querySelector("#working-days-label");
+        const pieChartContainer = document.querySelector("#pie-chart-working-days");
+        const barChartContainer = document.querySelector("#bar-chart-working-days");
+        const lineChartContainer = document.querySelector("#line-chart-working-days");
+        const radioPie = document.querySelector("#pie-chart-radio");
+        const radioBar = document.querySelector("#bar-chart-radio");
+        const radioLine = document.querySelector("#line-chart-radio");
+    
+        function getCurrentMonth() {
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            return monthNames[new Date().getMonth()];
+        }
+    
+        monthDropdown.value = getCurrentMonth();
+    
+        let pieChart, barChart, lineChart;
+    
+        function renderPieChart(workingDays, leaveTaken, balanceLeave) {
+            const options = {
+                series: [workingDays, leaveTaken, balanceLeave],
+                chart: { type: 'pie', height: 130 },
+                labels: ['Worked Days', 'Leave Taken', 'Balance Leave'],
+                colors: ['var(--bs-theme)', 'rgba(var(--bs-theme-rgb),.69)', 'rgba(var(--bs-theme-rgb),.32)'],
+                tooltip: { y: { formatter: (val) => val + " Days" } },
+                dataLabels: {
+                    enabled: true,
+                    style: {
+                        fontSize: '12px',
+                       
+                        colors: ['#ffffff'] // All text in white
+                    }
+                },
+                legend: {
+                    labels: {
+                        colors: 'getLabelColors()' // Legend text in white
+                    }
+                },
+                stroke: { show: false } // Remove border
+            };
+    
+            if (pieChart) {
+                pieChart.updateOptions(options);
+                pieChart.updateSeries([workingDays, leaveTaken, balanceLeave]);
+            } else {
+                pieChart = new ApexCharts(pieChartContainer, options);
+                pieChart.render();
+            }
+        }
+    
+        function renderBarChart(workingDaysInMonth, workingDays, leaveTaken, balanceLeave) {
+            const options = {
+                chart: { type: 'bar', height: 130 },
+                plotOptions: { bar: { horizontal: false, columnWidth: '40%', endingShape: 'rounded' } },
+                series: [{ name: 'Days', data: [workingDaysInMonth, workingDays, leaveTaken, balanceLeave] }],
+                xaxis: { 
+                    categories: ['Month', 'Emp Days', 'Leave', 'Balance'],
+                    labels: { 
+                        style: { fontSize: '14px',  colors: 'var(--bs-theme)' } // X-axis labels in white
+                    }
+                },
+                yaxis: {
+                    labels: {
+                        style: { fontSize: '12px',  colors: 'var(--bs-theme)' } // Y-axis labels in white
+                    }
+                },
+                tooltip: { y: { formatter: (val) => val + " Days" } },
+                colors: ['var(--bs-theme)']
+            };
+    
+            if (barChart) {
+                barChart.updateOptions(options);
+                barChart.updateSeries([{ name: 'Days', data: [workingDaysInMonth, workingDays, leaveTaken, balanceLeave] }]);
+            } else {
+                barChart = new ApexCharts(barChartContainer, options);
+                barChart.render();
+            }
+        }
+    
+        function renderLineChart(months, workedDays, leaveTaken, balanceLeave) {
+            const options = {
+                chart: { type: 'line', height: 130 },
+                stroke: { width: 1.5 },
+                series: [
+                    { name: 'Worked Days', data: workedDays, color: '#008FFB' }, 
+                    { name: 'Leave Taken', data: leaveTaken, color: '#FF4560' },  
+                    { name: 'Balance Leave', data: balanceLeave, color: '#00E396' }  
+                ],
+                xaxis: { 
+                    categories: months, 
+                    labels: { 
+                        style: { fontSize: '12px',  colors: 'var(--bs-theme)' } // X-axis labels in white
+                    }
+                },
+                yaxis: {
+                    labels: {
+                        style: { fontSize: '12px',  colors: 'var(--bs-theme)' } // Y-axis labels in white
+                    }
+                },
+                tooltip: { y: { formatter: (val) => val + " Days" } },
+                legend: {
+                    labels: {
+                        colors: 'getLabelColors()', // Legend text color in white
+                        useSeriesColors: false
+                    }
+                }
+            };
+    
+            if (lineChart) {
+                lineChart.updateOptions(options);
+                lineChart.updateSeries([
+                    { name: 'Worked Days', data: workedDays },
+                    { name: 'Leave Taken', data: leaveTaken },
+                    { name: 'Balance Leave', data: balanceLeave }
+                ]);
+            } else {
+                lineChart = new ApexCharts(lineChartContainer, options);
+                lineChart.render();
+            }
+        }
+    
+        function fetchData() {
+            const selectedMonth = monthDropdown.value;
+            const selectedEmail = emailDropdown.value;
+    
+            fetch(`/fetch-month-data-manager/?month=${selectedMonth}&email=${selectedEmail}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.querySelector("#working-days-in-month").textContent = data.working_days_in_month;
+                        renderPieChart(data.working_days, data.leave_taken, data.balance_leave);
+                        renderBarChart(data.working_days_in_month, data.working_days, data.leave_taken, data.balance_leave);
+                    } else {
+                        alert("Failed to fetch data for " + selectedMonth);
+                    }
+                })
+                .catch(error => console.error("Error fetching data:", error));
+    
+            workingDaysLabel.textContent = `Working Days in ${selectedMonth}:`;
+        }
+    
+        function fetchLineChartData() {
+            const selectedEmail = emailDropdown.value;
+    
+            fetch(`/fetch-line-chart-data/?email=${selectedEmail}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        renderLineChart(data.months, data.worked_days, data.leave_taken, data.balance_leave);
+                    } else {
+                        alert("Failed to fetch data for Line Chart");
+                    }
+                })
+                .catch(error => console.error("Error fetching line chart data:", error));
+        }
+    
+        function toggleMonthDropdown() {
+            if (radioLine.checked) {
+                monthDropdownContainer.style.display = "none";  
+                fetchLineChartData();
+            } else {
+                monthDropdownContainer.style.display = "block";  
+                fetchData();
+            }
+        }
+    
+        monthDropdown.addEventListener("change", fetchData);
+        emailDropdown.addEventListener("change", function () {
+            if (radioLine.checked) {
+                fetchLineChartData();
+            } else {
+                fetchData();
+            }
+        });
+    
+        radioPie.addEventListener("change", function () {
+            pieChartContainer.style.display = 'block';
+            barChartContainer.style.display = 'none';
+            lineChartContainer.style.display = 'none';
+            toggleMonthDropdown();
+        });
+    
+        radioBar.addEventListener("change", function () {
+            pieChartContainer.style.display = 'none';
+            barChartContainer.style.display = 'block';
+            lineChartContainer.style.display = 'none';
+            toggleMonthDropdown();
+        });
+    
+        radioLine.addEventListener("change", function () {
+            pieChartContainer.style.display = 'none';
+            barChartContainer.style.display = 'none';
+            lineChartContainer.style.display = 'block';
+            toggleMonthDropdown();
+        });
+    
+        fetchData();
+        toggleMonthDropdown();
+    });
+    
+</script>
+ <!-- working days part end-->
+
+{% endblock %}
+
+{% block content %}
+	<!-- BEGIN row -->
+	<div class="row">
+        <!-- working days part -->
+        <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3">
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">WORKING DAYS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+
+                    <!-- Dropdown Selection -->
+                    <div class="mb-3 d-flex align-items-center">
+                        <!-- Month Dropdown -->
+                        <div id="month-dropdown-container">
+                            <select id="month-dropdown" class="form-select" style="width: 100px;">
+                                <option value="Jan">Jan</option>
+                                <option value="Feb">Feb</option>
+                                <option value="Mar">Mar</option>
+                                <option value="Apr">Apr</option>
+                                <option value="May">May</option>
+                                <option value="Jun">Jun</option>
+                                <option value="Jul">Jul</option>
+                                <option value="Aug">Aug</option>
+                                <option value="Sep">Sept</option>
+                                <option value="Oct">Oct</option>
+                                <option value="Nov">Nov</option>
+                                <option value="Dec">Dec</option>
+                            </select>
+                        </div>
+
+                        <!-- Email Dropdown -->
+                        <div>
+                            <select id="email-dropdown" class="form-select" style="width: 200px; margin-left: 10px;">
+                                {% for email in email_list %}
+                                    <option value="{{ email }}" {% if email == selected_email %}selected{% endif %}>{{ email }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                  
+
+                    <!-- Pie Chart -->
+                    <div id="pie-chart-working-days" style="width: 100%; height: 150px;"></div>
+                    <div id="bar-chart-working-days" style="width: 100%; height: 150px; display: none;"></div>
+                    <div id="line-chart-working-days" style="width: 100%; height: 150px; display: none;"></div>
+
+                      <!-- Radio buttons to switch between Pie and Bar chart -->
+                      <div class="mb-3">
+                        <input type="radio" id="pie-chart-radio" name="chart-type" checked> Pie Chart
+                        <input type="radio" id="bar-chart-radio" name="chart-type" style="margin-left: 10px;"> Bar Chart
+                        <input type="radio" id="line-chart-radio" name="chart-type" style="margin-left: 10px;"> Line Chart
+                    </div>
+
+
+                    <!-- Show only "Working Days in Month" -->
+                    <div class="small text-muted">
+                        <div class="d-flex align-items-center mb-1">
+                            <i class="fa fa-clock fa-fw me-2 text-primary"></i>
+                            <span id="working-days-label" class="fw-bold">
+                                Working Days in Jan:
+                            </span>
+                            <span id="working-days-in-month" class="ms-1"><strong>{{ working_days_in_month }} Days</strong></span>
+                        </div>
+                    </div>
+                    
+                    
+                    
+                </div>
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+
+                <!-- END card-body -->
+            </div>
+            <!-- END card -->
+        </div>
+        <!-- working days part end -->
+
+        <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3" style="height: auto; min-height: 325px;">
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">CAMPUS TRAINING STATUS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+        
+                    <!-- Flex container for dropdown and number of calls -->
+                    <div class="d-flex align-items-center mb-3">
+                        <!-- Dropdown -->
+                        <div style="width: 40%;">
+                            <select id="profileDropdown" class="form-select">
+                                <option value="" disabled selected>Select Profile</option>
+                                {% for role, users in status_count.items %}
+                                    {% for username in users.keys %}
+                                        <option value="{{ username }}">{{ username }}</option>
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+        
+                        <!-- Number of Calls -->
+                        <h6 class="mb-0 ms-3">NUMBER OF CALLS: {{ total_count }}</h6>
+                    </div>
+        
+                    <!-- BEGIN chart -->
+                    <div class="ratio ratio-16x9 mb-3" id="chart-container" style="height:120px; display: flex; justify-content: center;">
+                        <div id="campusPieChart" style="height:100%;"></div>
+                    </div>
+                    <!-- END chart -->
+                </div>
+                <!-- END card-body -->
+        
+                <!-- Chart Type Radio Buttons -->
+                <div class="ms-3 mb-3">
+                    <label class="me-3"><input type="radio" name="chart-type" id="pie-chart" checked> Pie Chart</label>
+                    <label class="me-3"><input type="radio" name="chart-type" id="bar-chart"> Bar Chart</label>
+                    <label><input type="radio" name="chart-type" id="line-chart"> Donut Chart</label>
+                </div>
+        
+                <!-- BEGIN card-arrow -->
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+                <!-- END card-arrow -->
+            </div>
+            <!-- END card -->
+        </div>
+             
+        <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3" style="height: auto; min-height: 325px;">
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">PLACEMENT TRAINING STATUS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+            
+                    <div class="d-flex align-items-center mb-3">
+                        <!-- Dropdown for Placement Training -->
+                        <div style="width: 40%;">
+                            <select id="placementProfileDropdown" class="form-select">
+                                <option value="" disabled selected>Select Profile</option>
+                                {% for role, users in status_user_count_placement.items %}
+                                    {% for username in users.keys %}
+                                        <option value="{{ username }}">{{ username }}</option>
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    
+                        
+                        <h6 class="mb-0 ms-3">NUMBER OF CALLS: {{ overall_count_placement }}</h6>
+                    </div>                    
+            
+                    <!-- BEGIN chart -->
+                    <div class="ratio ratio-16x9 mb-3" id="chart-container-placement" style="height:120px; display: flex; justify-content: center;">
+                        <div id="placementPieChart" style="height:100%;"></div>
+                    </div>
+                    <!-- END chart -->
+                </div>
+
+                <!-- Chart Type Radio Buttons for Placement Training -->
+                <div class="ms-3 mb-3">
+                    <label class="me-3"><input type="radio" name="placement-chart-type" id="pie-chart-placement" checked> Pie Chart</label>
+                    <label class="me-3"><input type="radio" name="placement-chart-type" id="bar-chart-placement"> Bar Chart</label>
+                    <label><input type="radio" name="placement-chart-type" id="line-chart-placement"> Donut Chart</label>
+                </div>
+                <!-- END card-body -->
+            
+                <!-- BEGIN card-arrow -->
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+                <!-- END card-arrow -->
+            </div>
+            <!-- END card -->
+        </div>     
+        
+        <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3" style="height: auto; min-height: 325px;">
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">LATERAL TRAINING STATUS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+                
+                    <div class="d-flex align-items-center mb-3">
+                        <!-- Dropdown for Lateral Training -->
+                        <div  style="width: 40%;">
+                            <select id="lateralProfileDropdown" class="form-select">
+                                <option value="" disabled selected>Select Profile</option>
+                                {% for role, users in status_user_count_lateral.items %}
+                                    {% for username in users.keys %}
+                                        <option value="{{ username }}">{{ username }}</option>
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    
+                        
+                        <h6 class="mb-0 ms-3">NUMBER OF CALLS: {{ overall_count_lateral }}</h6>
+                    </div>                    
+                
+                    <!-- BEGIN chart -->
+                    <div class="ratio ratio-16x9 mb-3" id="chart-container-lateral" style="height:120px; display: flex; justify-content: center;">
+                        <div id="lateralPieChart" style="height:100%;"></div>
+                    </div>
+                    <!-- END chart -->
+                </div>
+                <!-- END card-body -->
+                 <!-- Chart Type Radio Buttons for Lateral Training -->
+                 <div class="ms-3 mb-3">
+                    <label class="me-3"><input type="radio" name="lateral-chart-type" id="pie-chart-lateral" checked> Pie Chart</label>
+                    <label class="me-3"><input type="radio" name="lateral-chart-type" id="bar-chart-lateral"> Bar Chart</label>
+                    <label><input type="radio" name="lateral-chart-type" id="line-chart-lateral"> Donut Chart</label>
+                </div>
+            
+                <!-- BEGIN card-arrow -->
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+                <!-- END card-arrow -->
+            </div>
+            <!-- END card -->
+        </div>    
+
+        <div class="col-xl-6">
+            <!-- BEGIN card -->
+            <div class="card mb-3" style="height: auto; min-height: 325px;">
+                <!-- BEGIN card-body -->
+                <div class="card-body">
+                    <!-- BEGIN title -->
+                    <div class="d-flex fw-bold small mb-3">
+                        <span class="flex-grow-1">CORPORATE TRAINING STATUS</span>
+                        <a href="#" data-toggle="card-expand" class="text-inverse text-opacity-50 text-decoration-none">
+                            <i class="bi bi-fullscreen"></i>
+                        </a>
+                    </div>
+                    <!-- END title -->
+                
+                    <div class="d-flex align-items-center mb-3">
+                        <!-- Dropdown for Corporate Training -->
+                        <div  style="width: 40%;">
+                            <select id="corporateProfileDropdown" class="form-select">
+                                <option value="" disabled selected>Select Profile</option>
+                                {% for role, users in status_user_count_corporate.items %}
+                                    {% for username in users.keys %}
+                                        <option value="{{ username }}">{{ username }}</option>
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    
+                        
+                        <h6 class="mb-0 ms-3">NUMBER OF CALLS: {{ overall_count_corporate }}</h6>
+                    </div>                    
+                
+                    <!-- BEGIN chart -->
+                    <div class="ratio ratio-16x9 mb-3" id="chart-container-corporate" style="height:120px; display: flex; justify-content: center;">
+                        <div id="corporatePieChart" style="height:100%;"></div>
+                    </div>
+                    <!-- END chart -->
+                </div>
+                <!-- END card-body -->
+                 <!-- Chart Type Radio Buttons for Corporate Training -->
+                 <div class="mb-3 ms-3">
+                    <label class="me-3"><input type="radio" name="corporate-chart-type" id="pie-chart-corporate" checked> Pie Chart</label>
+                    <label class="me-3"><input type="radio" name="corporate-chart-type" id="bar-chart-corporate"> Bar Chart</label>
+                    <label><input type="radio" name="corporate-chart-type" id="line-chart-corporate"> Donut Chart</label>
+                </div>
+            
+                <!-- BEGIN card-arrow -->
+                <div class="card-arrow">
+                    <div class="card-arrow-top-left"></div>
+                    <div class="card-arrow-top-right"></div>
+                    <div class="card-arrow-bottom-left"></div>
+                    <div class="card-arrow-bottom-right"></div>
+                </div>
+                <!-- END card-arrow -->
+            </div>
+            <!-- END card -->
+        </div>   
+	</div>
+	<!-- END row -->
+{% endblock %}
+
+
+
+<!--// Assuming you are passing role_username_count dynamically from Django to the template
+                var role_username_count = {{ role_username_count|safe }};  // Django template tag to inject dynamic data
+            
+                // Function to show detailed information based on clicked segment
+                function showDetailedInfo(index) {
+                    var selectedLabel = chartOptions.labels[index];  // Get the clicked section label
+                    
+                    // Conditionally format "Fixed Appointment"
+                    var selectedLabelKey = selectedLabel
+                        .toLowerCase()                      // Convert to lowercase
+                        .replace(/\s+/g, "_")               // Replace spaces with underscores
+                        .replace(/-/g, "_");                // Replace hyphens with underscores
+            
+                    // Special handling for "Fixed Appointment"
+                    if (selectedLabelKey === 'fixed_appointment') {
+                        selectedLabelKey = 'Fixed Appointment';  // Capitalize and add space for "Fixed Appointment"
+                    }
+            
+                    var detailContent = '<strong>Detailed Information for ' + selectedLabel + ':</strong><br><br>';
+            
+                    console.log("Selected Label: " + selectedLabel);  // Log the selected label
+                    console.log("Selected Label Key: " + selectedLabelKey);  // Log the converted key
+            
+                    // Initialize an empty object to store the counts by role
+                    var roleDataMap = {
+                        'User': [],
+                        'Manager': [],
+                        'Co-ordinator': [],
+                        'Superadmin': []
+                    };
+            
+                    var foundData = false;
+            
+                    // Check if selectedLabel is 'total' to handle the role count data
+                    if (selectedLabelKey === 'total') {
+                        // Use the dynamically passed 'role_username_count' for the 'Total' data
+                        var roleUsernameCount = role_username_count;
+            
+                        // Construct the table content for 'Total' label
+                        var tableContent = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+                        tableContent += '<thead><tr><th>User</th><th>Manager</th><th>Co-ordinator</th><th>Superadmin</th></tr></thead>';
+                        tableContent += '<tbody>';
+            
+                        // Find the max length of user lists for roles to align columns
+                        var maxLength = Math.max(
+                            Object.keys(roleUsernameCount['User']).length,
+                            Object.keys(roleUsernameCount['Manager']).length,
+                            Object.keys(roleUsernameCount['Co-ordinator']).length,
+                            Object.keys(roleUsernameCount['Superadmin']).length
+                        );
+            
+                        // Collect the user names and counts for each role
+                        var userCounts = {
+                            'User': roleUsernameCount['User'],
+                            'Manager': roleUsernameCount['Manager'],
+                            'Co-ordinator': roleUsernameCount['Co-ordinator'],
+                            'Superadmin': roleUsernameCount['Superadmin']
+                        };
+            
+                        // Loop through the max length to generate table rows
+                        for (var i = 0; i < maxLength; i++) {
+                            tableContent += '<tr>';
+            
+                            // Add data for each role (skip rows with '0' or 'No data')
+                            if (Object.keys(userCounts['User'])[i] && userCounts['User'][Object.keys(userCounts['User'])[i]] !== 0) {
+                                tableContent += '<td>' + (Object.keys(userCounts['User'])[i] || 'No data') + ': ' + (userCounts['User'][Object.keys(userCounts['User'])[i]] || '') + '</td>';
+                            } else {
+                                tableContent += '<td></td>';
+                            }
+                            if (Object.keys(userCounts['Manager'])[i] && userCounts['Manager'][Object.keys(userCounts['Manager'])[i]] !== 0) {
+                                tableContent += '<td>' + (Object.keys(userCounts['Manager'])[i] || 'No data') + ': ' + (userCounts['Manager'][Object.keys(userCounts['Manager'])[i]] || '') + '</td>';
+                            } else {
+                                tableContent += '<td></td>';
+                            }
+                            if (Object.keys(userCounts['Co-ordinator'])[i] && userCounts['Co-ordinator'][Object.keys(userCounts['Co-ordinator'])[i]] !== 0) {
+                                tableContent += '<td>' + (Object.keys(userCounts['Co-ordinator'])[i] || 'No data') + ': ' + (userCounts['Co-ordinator'][Object.keys(userCounts['Co-ordinator'])[i]] || '') + '</td>';
+                            } else {
+                                tableContent += '<td></td>';
+                            }
+                            if (Object.keys(userCounts['Superadmin'])[i] && userCounts['Superadmin'][Object.keys(userCounts['Superadmin'])[i]] !== 0) {
+                                tableContent += '<td>' + (Object.keys(userCounts['Superadmin'])[i] || 'No data') + ': ' + (userCounts['Superadmin'][Object.keys(userCounts['Superadmin'])[i]] || '') + '</td>';
+                            } else {
+                                tableContent += '<td></td>';
+                            }
+            
+                            tableContent += '</tr>';
+                        }
+            
+                        tableContent += '</tbody></table>';
+            
+                        // Add the table to the detail content
+                        detailContent += tableContent;
+            
+                    } else {
+                        // Handle other labels (Follow up, Fixed Appointment, etc.)
+                        var roleDataMap = {
+                            'User': [],
+                            'Manager': [],
+                            'Co-ordinator': [],
+                            'Superadmin': []
+                        };
+            
+                        var foundData = false;
+            
+                        for (var role in chartData.status_count) {
+                            var roleData = chartData.status_count[role];
+                            var roleMembers = [];
+            
+                            for (var name in roleData) {
+                                var userStatus = roleData[name];
+            
+                                if (userStatus.hasOwnProperty(selectedLabelKey)) {
+                                    var count = userStatus[selectedLabelKey];
+            
+                                    if (count !== undefined && count !== null && count !== 0) {
+                                        roleMembers.push(name + ': ' + count);
+                                    }
+                                } else {
+                                    roleMembers.push(name + ': No data');
+                                }
+                            }
+            
+                            if (roleMembers.length > 0) {
+                                roleDataMap[role] = roleMembers;
+                                foundData = true;
+                            }
+                        }
+            
+                        if (foundData) {
+                            var tableContent = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+                            tableContent += '<thead><tr><th>User</th><th>Manager</th><th>Co-ordinator</th><th>Superadmin</th></tr></thead>';
+                            tableContent += '<tbody>';
+            
+                            var maxLength = Math.max(
+                                roleDataMap['User'].length,
+                                roleDataMap['Manager'].length,
+                                roleDataMap['Co-ordinator'].length,
+                                roleDataMap['Superadmin'].length
+                            );
+            
+                            for (var i = 0; i < maxLength; i++) {
+                                tableContent += '<tr>';
+                                tableContent += '<td>' + (roleDataMap['User'][i] || '') + '</td>';
+                                tableContent += '<td>' + (roleDataMap['Manager'][i] || '') + '</td>';
+                                tableContent += '<td>' + (roleDataMap['Co-ordinator'][i] || '') + '</td>';
+                                tableContent += '<td>' + (roleDataMap['Superadmin'][i] || '') + '</td>';
+                                tableContent += '</tr>';
+                            }
+            
+                            tableContent += '</tbody></table>';
+                            detailContent += tableContent;
+                        } else {
+                            detailContent += 'No data available for "' + selectedLabel + '" status.<br>';
+                        }
+                    }
+            
+                    document.getElementById('chartDetails').innerHTML = detailContent;
+                }-->
+
+
+
+
+<!--// Assuming you are passing role_username_count dynamically from Django to the template
+            var role_user_count_placement = {{ role_user_count_placement|safe }};  // Django template tag to inject dynamic data
+
+            // Inside showPlacementTrainingDetailedInfo function, replace chartData with placementTrainingData
+            function showPlacementTrainingDetailedInfo(index) {
+                var selectedLabel = placementChartOptions.labels[index];
+
+                var selectedLabelKey = selectedLabel
+                    .toLowerCase()
+                    .replace(/\s+/g, "_")
+                    .replace(/-/g, "_");
+
+                if (selectedLabelKey === 'fixed_appointment') {
+                    selectedLabelKey = 'Fixed Appointment';
+                }
+
+                var detailContent = '<strong>Detailed Information for ' + selectedLabel + ':</strong><br><br>';
+
+                console.log("Selected Label: " + selectedLabel);
+                console.log("Selected Label Key: " + selectedLabelKey);
+
+                var roleDataMap = {
+                    'User': [],
+                    'Manager': [],
+                    'Co-ordinator': [],
+                    'Superadmin': []
+                };
+
+                var foundData = false;
+                if (selectedLabelKey === 'total') {
+                    var roleUserCountPlacement = role_user_count_placement;  // Now using the dynamically passed data
+                    
+                    // Initialize table content
+                    var tableContent = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+                    tableContent += '<thead><tr><th>User</th><th>Manager</th><th>Co-ordinator</th><th>Superadmin</th></tr></thead>';
+                    tableContent += '<tbody>';
+            
+                    // Calculate the maximum length of all roles to ensure we loop through all data
+                    var maxLength = Math.max(
+                        Object.keys(roleUserCountPlacement['User']).length,
+                        Object.keys(roleUserCountPlacement['Manager']).length,
+                        Object.keys(roleUserCountPlacement['Co-ordinator']).length,
+                        Object.keys(roleUserCountPlacement['Superadmin']).length
+                    );
+            
+                    // Initialize the userCounts object
+                    var userCounts = {
+                        'User': roleUserCountPlacement['User'],
+                        'Manager': roleUserCountPlacement['Manager'],
+                        'Co-ordinator': roleUserCountPlacement['Co-ordinator'],
+                        'Superadmin': roleUserCountPlacement['Superadmin']
+                    };
+            
+                    // Loop through the maximum length of data (to account for rows with varying data length)
+                    for (var i = 0; i < maxLength; i++) {
+                        tableContent += '<tr>';
+            
+                        // Access and display data for 'User'
+                        var user = Object.keys(userCounts['User'])[i];
+                        var userCount = user ? userCounts['User'][user] : 'No data';
+                        tableContent += '<td>' + (user || 'No data') + ': ' + (userCount || 'No data') + '</td>';
+            
+                        // Access and display data for 'Manager'
+                        var manager = Object.keys(userCounts['Manager'])[i];
+                        var managerCount = manager ? userCounts['Manager'][manager] : 'No data';
+                        tableContent += '<td>' + (manager || 'No data') + ': ' + (managerCount || 'No data') + '</td>';
+            
+                        // Access and display data for 'Co-ordinator'
+                        var coordinator = Object.keys(userCounts['Co-ordinator'])[i];
+                        var coordinatorCount = coordinator ? userCounts['Co-ordinator'][coordinator] : 'No data';
+                        tableContent += '<td>' + (coordinator || 'No data') + ': ' + (coordinatorCount || 'No data') + '</td>';
+            
+                        // Access and display data for 'Superadmin'
+                        var superadmin = Object.keys(userCounts['Superadmin'])[i];
+                        var superadminCount = superadmin ? userCounts['Superadmin'][superadmin] : 'No data';
+                        tableContent += '<td>' + (superadmin || 'No data') + ': ' + (superadminCount || 'No data') + '</td>';
+            
+                        tableContent += '</tr>';
+                    }
+            
+                    tableContent += '</tbody></table>';
+                    detailContent += tableContent;
+                }
+                else {
+                    var roleDataMap = {
+                        'User': [],
+                        'Manager': [],
+                        'Co-ordinator': [],
+                        'Superadmin': []
+                    };
+
+                    var foundData = false;
+
+                    // Replace chartData with placementTrainingData
+                    for (var role in placementTrainingData.status_user_count_placement) {
+                        var roleData = placementTrainingData.status_user_count_placement[role];
+                        var roleMembers = [];
+
+                        for (var name in roleData) {
+                            var userStatus = roleData[name];
+
+                            if (userStatus.hasOwnProperty(selectedLabelKey)) {
+                                var count = userStatus[selectedLabelKey];
+
+                                if (count !== undefined && count !== null && count !== 0) {
+                                    roleMembers.push(name + ': ' + count);
+                                }
+                            } else {
+                                roleMembers.push(name + ': No data');
+                            }
+                        }
+
+                        if (roleMembers.length > 0) {
+                            roleDataMap[role] = roleMembers;
+                            foundData = true;
+                        }
+                    }
+
+                    if (foundData) {
+                        var tableContent = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+                        tableContent += '<thead><tr><th>User</th><th>Manager</th><th>Co-ordinator</th><th>Superadmin</th></tr></thead>';
+                        tableContent += '<tbody>';
+
+                        var maxLength = Math.max(
+                            roleDataMap['User'].length,
+                            roleDataMap['Manager'].length,
+                            roleDataMap['Co-ordinator'].length,
+                            roleDataMap['Superadmin'].length
+                        );
+
+                        for (var i = 0; i < maxLength; i++) {
+                            tableContent += '<tr>';
+                            tableContent += '<td>' + (roleDataMap['User'][i] || '') + '</td>';
+                            tableContent += '<td>' + (roleDataMap['Manager'][i] || '') + '</td>';
+                            tableContent += '<td>' + (roleDataMap['Co-ordinator'][i] || '') + '</td>';
+                            tableContent += '<td>' + (roleDataMap['Superadmin'][i] || '') + '</td>';
+                            tableContent += '</tr>';
+                        }
+
+                        tableContent += '</tbody></table>';
+                        detailContent += tableContent;
+                    } else {
+                        detailContent += 'No data available for "' + selectedLabel + '" status.<br>';
+                    }
+                }
+
+                document.getElementById('chartDetailsPlacement').innerHTML = detailContent;
+            }-->
+
+
+
+
+<!--// Assuming you are passing role_user_count_lateral dynamically from Django to the template
+            var role_user_count_lateral = {{ role_user_count_lateral|safe }};  // Django template tag to inject dynamic data
+
+            // Inside showLateralTrainingDetailedInfo function, replace chartData with lateralTrainingData
+            function showLateralTrainingDetailedInfo(index) {
+                var selectedLabel = lateralChartOptions.labels[index];
+
+                var selectedLabelKey = selectedLabel
+                    .toLowerCase()
+                    .replace(/\s+/g, "_")
+                    .replace(/-/g, "_");
+
+                if (selectedLabelKey === 'fixed_appointment') {
+                    selectedLabelKey = 'Fixed Appointment';
+                }
+
+                var detailContent = '<strong>Detailed Information for ' + selectedLabel + ':</strong><br><br>';
+
+                console.log("Selected Label: " + selectedLabel);
+                console.log("Selected Label Key: " + selectedLabelKey);
+
+                var roleDataMap = {
+                    'User': [],
+                    'Manager': [],
+                    'Co-ordinator': [],
+                    'Superadmin': []
+                };
+
+                var foundData = false;
+                if (selectedLabelKey === 'total') {
+                    var roleUserCountLateral = role_user_count_lateral;  // Now using the dynamically passed data
+                    
+                    // Initialize table content
+                    var tableContent = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+                    tableContent += '<thead><tr><th>User</th><th>Manager</th><th>Co-ordinator</th><th>Superadmin</th></tr></thead>';
+                    tableContent += '<tbody>';
+
+                    // Calculate the maximum length of all roles to ensure we loop through all data
+                    var maxLength = Math.max(
+                        Object.keys(roleUserCountLateral['User']).length,
+                        Object.keys(roleUserCountLateral['Manager']).length,
+                        Object.keys(roleUserCountLateral['Co-ordinator']).length,
+                        Object.keys(roleUserCountLateral['Superadmin']).length
+                    );
+
+                    // Initialize the userCounts object
+                    var userCounts = {
+                        'User': roleUserCountLateral['User'],
+                        'Manager': roleUserCountLateral['Manager'],
+                        'Co-ordinator': roleUserCountLateral['Co-ordinator'],
+                        'Superadmin': roleUserCountLateral['Superadmin']
+                    };
+
+                    // Loop through the maximum length of data (to account for rows with varying data length)
+                    for (var i = 0; i < maxLength; i++) {
+                        tableContent += '<tr>';
+
+                        // Access and display data for 'User'
+                        var user = Object.keys(userCounts['User'])[i];
+                        var userCount = user ? userCounts['User'][user] : 'No data';
+                        tableContent += '<td>' + (user || 'No data') + ': ' + (userCount || 'No data') + '</td>';
+
+                        // Access and display data for 'Manager'
+                        var manager = Object.keys(userCounts['Manager'])[i];
+                        var managerCount = manager ? userCounts['Manager'][manager] : 'No data';
+                        tableContent += '<td>' + (manager || 'No data') + ': ' + (managerCount || 'No data') + '</td>';
+
+                        // Access and display data for 'Co-ordinator'
+                        var coordinator = Object.keys(userCounts['Co-ordinator'])[i];
+                        var coordinatorCount = coordinator ? userCounts['Co-ordinator'][coordinator] : 'No data';
+                        tableContent += '<td>' + (coordinator || 'No data') + ': ' + (coordinatorCount || 'No data') + '</td>';
+
+                        // Access and display data for 'Superadmin'
+                        var superadmin = Object.keys(userCounts['Superadmin'])[i];
+                        var superadminCount = superadmin ? userCounts['Superadmin'][superadmin] : 'No data';
+                        tableContent += '<td>' + (superadmin || 'No data') + ': ' + (superadminCount || 'No data') + '</td>';
+
+                        tableContent += '</tr>';
+                    }
+
+                    tableContent += '</tbody></table>';
+                    detailContent += tableContent;
+                }
+                else {
+                    var roleDataMap = {
+                        'User': [],
+                        'Manager': [],
+                        'Co-ordinator': [],
+                        'Superadmin': []
+                    };
+
+                    var foundData = false;
+
+                    // Replace chartData with lateralTrainingData
+                    for (var role in lateralTrainingData.status_user_count_lateral) {
+                        var roleData = lateralTrainingData.status_user_count_lateral[role];
+                        var roleMembers = [];
+
+                        for (var name in roleData) {
+                            var userStatus = roleData[name];
+
+                            if (userStatus.hasOwnProperty(selectedLabelKey)) {
+                                var count = userStatus[selectedLabelKey];
+
+                                if (count !== undefined && count !== null && count !== 0) {
+                                    roleMembers.push(name + ': ' + count);
+                                }
+                            } else {
+                                roleMembers.push(name + ': No data');
+                            }
+                        }
+
+                        if (roleMembers.length > 0) {
+                            roleDataMap[role] = roleMembers;
+                            foundData = true;
+                        }
+                    }
+
+                    if (foundData) {
+                        var tableContent = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+                        tableContent += '<thead><tr><th>User</th><th>Manager</th><th>Co-ordinator</th><th>Superadmin</th></tr></thead>';
+                        tableContent += '<tbody>';
+
+                        var maxLength = Math.max(
+                            roleDataMap['User'].length,
+                            roleDataMap['Manager'].length,
+                            roleDataMap['Co-ordinator'].length,
+                            roleDataMap['Superadmin'].length
+                        );
+
+                        for (var i = 0; i < maxLength; i++) {
+                            tableContent += '<tr>';
+                            tableContent += '<td>' + (roleDataMap['User'][i] || '') + '</td>';
+                            tableContent += '<td>' + (roleDataMap['Manager'][i] || '') + '</td>';
+                            tableContent += '<td>' + (roleDataMap['Co-ordinator'][i] || '') + '</td>';
+                            tableContent += '<td>' + (roleDataMap['Superadmin'][i] || '') + '</td>';
+                            tableContent += '</tr>';
+                        }
+
+                        tableContent += '</tbody></table>';
+                        detailContent += tableContent;
+                    } else {
+                        detailContent += 'No data available for "' + selectedLabel + '" status.<br>';
+                    }
+                }
+
+                document.getElementById('chartDetailsLateral').innerHTML = detailContent;
+            }-->
+
+
+<!--// Assuming you are passing role_user_count_corporate dynamically from Django to the template
+            var role_user_count_corporate = {{ role_user_count_corporate|safe }};  // Django template tag to inject dynamic data
+
+            // Inside showCorporateTrainingDetailedInfo function, replace chartData with corporateTrainingData
+            function showCorporateTrainingDetailedInfo(index) {
+                var selectedLabel = corporateChartOptions.labels[index];
+
+                var selectedLabelKey = selectedLabel
+                    .toLowerCase()
+                    .replace(/\s+/g, "_")
+                    .replace(/-/g, "_");
+
+                if (selectedLabelKey === 'fixed_appointment') {
+                    selectedLabelKey = 'Fixed Appointment';
+                }
+
+                var detailContent = '<strong>Detailed Information for ' + selectedLabel + ':</strong><br><br>';
+
+                console.log("Selected Label: " + selectedLabel);
+                console.log("Selected Label Key: " + selectedLabelKey);
+
+                var roleDataMap = {
+                    'User': [],
+                    'Manager': [],
+                    'Co-ordinator': [],
+                    'Superadmin': []
+                };
+
+                var foundData = false;
+                if (selectedLabelKey === 'total') {
+                    var roleUserCountCorporate = role_user_count_corporate;  // Now using the dynamically passed data
+                    
+                    // Initialize table content
+                    var tableContent = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+                    tableContent += '<thead><tr><th>User</th><th>Manager</th><th>Co-ordinator</th><th>Superadmin</th></tr></thead>';
+                    tableContent += '<tbody>';
+
+                    // Calculate the maximum length of all roles to ensure we loop through all data
+                    var maxLength = Math.max(
+                        Object.keys(roleUserCountCorporate['User']).length,
+                        Object.keys(roleUserCountCorporate['Manager']).length,
+                        Object.keys(roleUserCountCorporate['Co-ordinator']).length,
+                        Object.keys(roleUserCountCorporate['Superadmin']).length
+                    );
+
+                    // Initialize the userCounts object
+                    var userCounts = {
+                        'User': roleUserCountCorporate['User'],
+                        'Manager': roleUserCountCorporate['Manager'],
+                        'Co-ordinator': roleUserCountCorporate['Co-ordinator'],
+                        'Superadmin': roleUserCountCorporate['Superadmin']
+                    };
+
+                    // Loop through the maximum length of data (to account for rows with varying data length)
+                    for (var i = 0; i < maxLength; i++) {
+                        tableContent += '<tr>';
+
+                        // Access and display data for 'User'
+                        var user = Object.keys(userCounts['User'])[i];
+                        var userCount = user ? userCounts['User'][user] : 'No data';
+                        tableContent += '<td>' + (user || 'No data') + ': ' + (userCount || 'No data') + '</td>';
+
+                        // Access and display data for 'Manager'
+                        var manager = Object.keys(userCounts['Manager'])[i];
+                        var managerCount = manager ? userCounts['Manager'][manager] : 'No data';
+                        tableContent += '<td>' + (manager || 'No data') + ': ' + (managerCount || 'No data') + '</td>';
+
+                        // Access and display data for 'Co-ordinator'
+                        var coordinator = Object.keys(userCounts['Co-ordinator'])[i];
+                        var coordinatorCount = coordinator ? userCounts['Co-ordinator'][coordinator] : 'No data';
+                        tableContent += '<td>' + (coordinator || 'No data') + ': ' + (coordinatorCount || 'No data') + '</td>';
+
+                        // Access and display data for 'Superadmin'
+                        var superadmin = Object.keys(userCounts['Superadmin'])[i];
+                        var superadminCount = superadmin ? userCounts['Superadmin'][superadmin] : 'No data';
+                        tableContent += '<td>' + (superadmin || 'No data') + ': ' + (superadminCount || 'No data') + '</td>';
+
+                        tableContent += '</tr>';
+                    }
+
+                    tableContent += '</tbody></table>';
+                    detailContent += tableContent;
+                }
+                else {
+                    var roleDataMap = {
+                        'User': [],
+                        'Manager': [],
+                        'Co-ordinator': [],
+                        'Superadmin': []
+                    };
+
+                    var foundData = false;
+
+                    // Replace chartData with corporateTrainingData
+                    for (var role in corporateTrainingData.status_user_count_corporate) {
+                        var roleData = corporateTrainingData.status_user_count_corporate[role];
+                        var roleMembers = [];
+
+                        for (var name in roleData) {
+                            var userStatus = roleData[name];
+
+                            if (userStatus.hasOwnProperty(selectedLabelKey)) {
+                                var count = userStatus[selectedLabelKey];
+
+                                if (count !== undefined && count !== null && count !== 0) {
+                                    roleMembers.push(name + ': ' + count);
+                                }
+                            } else {
+                                roleMembers.push(name + ': No data');
+                            }
+                        }
+
+                        if (roleMembers.length > 0) {
+                            roleDataMap[role] = roleMembers;
+                            foundData = true;
+                        }
+                    }
+
+                    if (foundData) {
+                        var tableContent = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+                        tableContent += '<thead><tr><th>User</th><th>Manager</th><th>Co-ordinator</th><th>Superadmin</th></tr></thead>';
+                        tableContent += '<tbody>';
+
+                        var maxLength = Math.max(
+                            roleDataMap['User'].length,
+                            roleDataMap['Manager'].length,
+                            roleDataMap['Co-ordinator'].length,
+                            roleDataMap['Superadmin'].length
+                        );
+
+                        for (var i = 0; i < maxLength; i++) {
+                            tableContent += '<tr>';
+                            tableContent += '<td>' + (roleDataMap['User'][i] || '') + '</td>';
+                            tableContent += '<td>' + (roleDataMap['Manager'][i] || '') + '</td>';
+                            tableContent += '<td>' + (roleDataMap['Co-ordinator'][i] || '') + '</td>';
+                            tableContent += '<td>' + (roleDataMap['Superadmin'][i] || '') + '</td>';
+                            tableContent += '</tr>';
+                        }
+
+                        tableContent += '</tbody></table>';
+                        detailContent += tableContent;
+                    } else {
+                        detailContent += 'No data available for "' + selectedLabel + '" status.<br>';
+                    }
+                }
+
+                document.getElementById('chartDetailsCorporate').innerHTML = detailContent;
+}-->
+
+
+<!--<script>
+        var statusData = {{ status_count|safe }};  // Convert Django dictionary to JSON
+    
+        document.getElementById("profileDropdown").addEventListener("change", function() {
+            var selectedUser = this.value;
+            var userDataDiv = document.getElementById("userData");
+            userDataDiv.innerHTML = ""; // Clear previous content
+    
+            // Find user data
+            let userDetails = null;
+            for (let role in statusData) {
+                if (selectedUser in statusData[role]) {
+                    userDetails = statusData[role][selectedUser];
+                    break;
+                }
+            }
+    
+            if (userDetails) {
+                let resultHtml = "<ul>";
+                let hasValidData = false;  // Flag to check if any non-zero data exists
+    
+                for (let key in userDetails) {
+                    if (userDetails[key] !== 0) {  // Only display non-zero values
+                        resultHtml += `<li><strong>${key}:</strong> ${userDetails[key]}</li>`;
+                        hasValidData = true;
+                    }
+                }
+    
+                resultHtml += "</ul>";
+                userDataDiv.innerHTML = hasValidData ? resultHtml : "<p>No relevant data available.</p>";
+            } else {
+                userDataDiv.innerHTML = "<p>No data found for this user.</p>";
+            }
+        });
+    </script>
+
+    <script>
+        var placementStatusData = {{ status_user_count_placement|safe }};  // Convert Django dictionary to JSON
+    
+        document.getElementById("placementProfileDropdown").addEventListener("change", function() {
+            var selectedUser = this.value;
+            var userDataDiv = document.getElementById("userData2");
+            userDataDiv.innerHTML = ""; // Clear previous content
+    
+            // Find user data
+            let userDetails = null;
+            for (let role in placementStatusData) {
+                if (selectedUser in placementStatusData[role]) {
+                    userDetails = placementStatusData[role][selectedUser];
+                    break;
+                }
+            }
+    
+            if (userDetails) {
+                let resultHtml = "<ul>";
+                let hasValidData = false;  // Flag to check if any non-zero data exists
+    
+                for (let key in userDetails) {
+                    if (userDetails[key] !== 0) {  // Only display non-zero values
+                        resultHtml += `<li><strong>${key}:</strong> ${userDetails[key]}</li>`;
+                        hasValidData = true;
+                    }
+                }
+    
+                resultHtml += "</ul>";
+                userDataDiv.innerHTML = hasValidData ? resultHtml : "<p>No relevant data available.</p>";
+            } else {
+                userDataDiv.innerHTML = "<p>No data found for this user.</p>";
+            }
+        });
+    </script>
+
+    <script>
+        var lateralStatusData = {{ status_user_count_lateral|safe }};  // Convert Django dictionary to JSON
+    
+        document.getElementById("lateralProfileDropdown").addEventListener("change", function() {
+            var selectedUser = this.value;
+            var userDataDiv = document.getElementById("userData3");
+            userDataDiv.innerHTML = ""; // Clear previous content
+    
+            // Find user data
+            let userDetails = null;
+            for (let role in lateralStatusData) {
+                if (selectedUser in lateralStatusData[role]) {
+                    userDetails = lateralStatusData[role][selectedUser];
+                    break;
+                }
+            }
+    
+            if (userDetails) {
+                let resultHtml = "<ul>";
+                let hasValidData = false;  // Flag to check if any non-zero data exists
+    
+                for (let key in userDetails) {
+                    if (userDetails[key] !== 0) {  // Only display non-zero values
+                        resultHtml += `<li><strong>${key}:</strong> ${userDetails[key]}</li>`;
+                        hasValidData = true;
+                    }
+                }
+    
+                resultHtml += "</ul>";
+                userDataDiv.innerHTML = hasValidData ? resultHtml : "<p>No relevant data available.</p>";
+            } else {
+                userDataDiv.innerHTML = "<p>No data found for this user.</p>";
+            }
+        });
+    </script>
+
+    <script>
+        var corporateStatusData = {{ status_user_count_corporate|safe }};  // Convert Django dictionary to JSON
+    
+        document.getElementById("corporateProfileDropdown").addEventListener("change", function() {
+            var selectedUser = this.value;
+            var userDataDiv = document.getElementById("userData4");
+            userDataDiv.innerHTML = ""; // Clear previous content
+    
+            // Find user data
+            let userDetails = null;
+            for (let role in corporateStatusData) {
+                if (selectedUser in corporateStatusData[role]) {
+                    userDetails = corporateStatusData[role][selectedUser];
+                    break;
+                }
+            }
+    
+            if (userDetails) {
+                let resultHtml = "<ul>";
+                let hasValidData = false;  // Flag to check if any non-zero data exists
+    
+                for (let key in userDetails) {
+                    if (userDetails[key] !== 0) {  // Only display non-zero values
+                        resultHtml += `<li><strong>${key}:</strong> ${userDetails[key]}</li>`;
+                        hasValidData = true;
+                    }
+                }
+    
+                resultHtml += "</ul>";
+                userDataDiv.innerHTML = hasValidData ? resultHtml : "<p>No relevant data available.</p>";
+            } else {
+                userDataDiv.innerHTML = "<p>No data found for this user.</p>";
+            }
+        });
+    </script>-->
+
+
+
+
+
+

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark" {% block htmlAttr %}{% endblock %}>
+<head>
+	<meta charset="utf-8">
+	<title>HUD | {% block title %}{% endblock %}</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="">
+	<meta name="author" content="">
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <!-- Bootstrap CSS for version 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+	<!-- ================== BEGIN core-css ================== -->
+	{% load static %}
+	<link href="{% static 'css/vendor.min.css' %}" rel="stylesheet">
+	<link href="{% static 'css/app.min.css' %}" rel="stylesheet">
+	<!-- ================== END core-css ================== -->
+	
+	{% block css %}{% endblock %}
+</head>
+<body class="{{ bodyClass }}{% if appHeaderHide is not None %} pace-top {% endif %}" {{ bodyAttr }}>
+	
+	<div id="app" class="app 
+		{% if appSidebarHide is not None %}app-without-sidebar{% endif %}
+		{% if appSidebarCollapsed %}app-sidebar-collapsed{% endif %}
+		{% if appHeaderHide is not None %}app-without-header{% endif %}
+		{% if appTopNav %}app-with-top-nav{% endif %}
+		{% if appContentFullHeight is not None %}app-content-full-height{% endif %}
+		{% if appFooter %}app-fixed-footer{% endif %}
+		{% if appBoxedLayout %}app-boxed-layout{% endif %}
+	">
+		{% if appHeaderHide is None %}
+			{% include 'partial/header.html' %}
+		{% endif %}
+		
+		{% if appSidebarHide is None %}
+			{% include 'partial/sidebar.html' %}
+		{% endif %}
+		
+		{% if appTopNav %}
+			{% include 'partial/top-nav.html' %}
+		{% endif %}
+		
+		<div class="app-content {{ appContentClass }}">
+			{% block content %}{% endblock %}
+		</div>
+		
+		{% include 'partial/theme-panel.html' %} 
+		
+		{% if appFooter %}
+			{% include 'partial/footer.html' %}
+		{% endif %}
+	</div>
+
+	{% include 'partial/scroll-top-btn.html' %} 
+	
+	{% block outter_content %}{% endblock %}
+
+	<!-- ================== BEGIN core-js ================== -->
+	<script src="{% static 'js/vendor.min.js' %}"></script>
+	<script src="{% static 'js/app.min.js' %}"></script>
+	<!-- ================== END core-js ================== -->
+	
+	{% comment %} {% if request.session.email %}
+    <p>Welcome back, {{ request.session.email }}!</p>
+{% else %}
+    <p>Welcome to the Landing Page. Please <a href="{% url 'DjangoHUDApp:pageLogin' %}">Log In</a> to access more features.</p>
+{% endif %} {% endcomment %}
+
+
+{% if request.session.email %}
+
+
+
+<!-- Include the inactivity script only for logged-in users -->
+{% comment %} <script>
+    let inactivityTimeout;
+    let countdownInterval;
+    let countdown = 10; // 10 seconds countdown
+
+    // Function to handle inactivity and trigger logout
+    function triggerLogout() {
+        countdown = 10; // Reset countdown to 10 seconds
+        let alertBox = document.createElement("div");
+        alertBox.setAttribute("id", "countdown-alert");
+        alertBox.style.position = "fixed";
+        alertBox.style.top = "50%";
+        alertBox.style.left = "50%";
+        alertBox.style.transform = "translate(-50%, -50%)";
+        alertBox.style.backgroundColor = "rgb(33, 45, 70)"; // Black background
+        alertBox.style.color = "#fff"; // White text for contrast
+        alertBox.style.border = "1px solid #444"; // Subtle border
+        alertBox.style.padding = "20px";
+        alertBox.style.borderRadius = "10px"; // Rounded corners
+        alertBox.style.boxShadow = "0 4px 8px rgba(0, 0, 0, 0.2)";
+        alertBox.style.zIndex = "1000";
+        alertBox.innerHTML = `
+            <p id="countdown-message" style="font-size: 16px; text-align: center;">
+                You have been inactive. Logging out in <span id="countdown-timer">${countdown}</span> seconds.
+            </p>
+            <div style="text-align: center; margin-top: 15px;">
+                <button id="cancel-logout" >Continue</button>
+               <button id="confirm-logout">Logout</button>
+
+            </div>
+        `;
+        document.body.appendChild(alertBox);
+
+        // Countdown logic
+        countdownInterval = setInterval(() => {
+            countdown--;
+            document.getElementById("countdown-timer").textContent = countdown;
+
+            if (countdown <= 0) {
+                clearInterval(countdownInterval);
+                document.body.removeChild(alertBox);
+                performLogout();
+            }
+        }, 1000);
+
+        // Cancel logout
+        document.getElementById("cancel-logout").addEventListener("click", () => {
+            clearInterval(countdownInterval);
+            document.body.removeChild(alertBox);
+            resetInactivityTimeout(); // Restart inactivity timeout
+        });
+
+        // Confirm logout
+        document.getElementById("confirm-logout").addEventListener("click", () => {
+            clearInterval(countdownInterval);
+            document.body.removeChild(alertBox);
+            performLogout(); // Logout immediately
+        });
+    }
+
+    // Function to perform logout
+    function performLogout() {
+        const logoutTime = new Date().toISOString(); // Capture the logout time
+        const isAutoLogout = true; // Mark it as auto-logout
+
+        console.log("Auto Logout Time:", logoutTime); // Debug log
+
+        // Send the logout time to the backend
+        fetch("{% url 'DjangoHUDApp:log_inactivity' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                logout_time: logoutTime,  // Current time when the user is logged out
+                auto_logout: isAutoLogout // Indicating this is an inactivity logout
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                window.location.href = "{% url 'DjangoHUDApp:logout' %}";  // Redirect to logout page
+            } else {
+                alert('Failed to log inactivity.');
+            }
+        })
+        .catch(error => {
+            console.error('Error logging inactivity:', error);
+        });
+    }
+
+    // Reset inactivity timeout and set a new timeout when activity is detected
+    function resetInactivityTimeout() {
+        clearTimeout(inactivityTimeout); // Clear the previous timeout
+        inactivityTimeout = setTimeout(triggerLogout, 120000000); // Set a 10 min timeout
+    }
+
+    // Reset inactivity timeout on user activity, but don't stop countdown once triggered
+    window.onload = resetInactivityTimeout;
+    document.onmousemove = resetInactivityTimeout;   // Reset timeout on mouse move
+    document.onkeypress = resetInactivityTimeout;   // Reset timeout on key press
+    document.onclick = resetInactivityTimeout;      // Reset timeout on click
+
+   
+</script> {% endcomment %}
+
+
+
+
+
+
+
+
+
+
+{% endif %}
+
+	
+<style>
+    #cancel-logout {
+      padding: 10px 20px;
+      background-color: #3cd2a5;
+
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.3s ease; /* Smooth transition */
+    }
+  
+    #cancel-logout:hover {
+      background-color: #2ba78d; /* Darker shade on hover */
+
+
+    } 
+
+    #confirm-logout {
+        padding: 10px 20px;
+        background-color:rgb(32, 130, 108); /* Darker shade on hover */
+  
+        color: #fff;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background-color 0.3s ease; /* Smooth transition */
+      }
+    
+      #confirm-logout:hover {
+        background-color: #3cd2a5;
+  
+      } 
+
+
+    {% comment %} #confirm-logout {
+		color: var(--bs-theme); /* Change to your desired color */
+		font-weight: bold; /* Optional for styling */
+	} {% endcomment %}
+  </style>
+
+
+
+
+	{% block js %}
+	{% endblock %}
+</body>
+</html>

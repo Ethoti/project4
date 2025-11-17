@@ -1,0 +1,483 @@
+
+
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Update Profile{% endblock %}
+
+{% block content %}
+<style>
+    .form-label{
+        font-weight: bold;
+    }
+    .submit-btn {
+        width: 30%;
+        background-color: #3cd2a5;
+        border-color: #28a745;
+        border-radius: 8px; 
+        font-size: 18px; 
+        padding: 30px; 
+        margin-top: 20px; 
+        margin-bottom: 1rem;
+        display: block;
+        margin-left: auto; 
+        margin-right: auto;
+        color: white; 
+        border: none;
+    }
+    .search-button {
+        display: inline-block;
+        margin-top: 1rem;
+        text-align: center;
+    }
+    .form-group label {
+        font-weight: bold;
+        display: inline-block;
+        margin-bottom: 0.8rem;
+    }
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        margin-bottom: 0.6rem;
+    }
+    .form-group input[type="date"] {
+        width: 100%;
+    }
+       /* Change button background to grey */
+.custom-btn {
+    
+    background-color: transparent; /* Make input background transparent */
+        {% comment %} color: white; /* Set input text color to white */ {% endcomment %}
+         {% comment %} border: 1px solid #fff;   {% endcomment %}
+}
+
+.custom-btn:hover, .custom-btn:focus {
+    background-color: transparent; /* Make input background transparent */
+        {% comment %} color: white; /* Set input text color to white */ {% endcomment %}
+       {% comment %} border: 1px solid #fff;   {% endcomment %}
+}
+
+/* Dropdown styling */
+.custom-dropdown {
+    {% comment %} background-color: #1d2835; /* Dark grey */ {% endcomment %}
+    min-width: 200px;
+    padding: 10px;
+    border-radius: 5px;
+}
+
+/* Checkbox list styling */
+.custom-item {
+    display: flex;
+    
+    {% comment %} color: white; /* Text color */ {% endcomment %}
+}
+
+.custom-item input {
+    margin-right: 10px; /* Space between checkbox and text */
+}
+
+/* Remove default checkbox style */
+.custom-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #d3d3d3; /* Light grey */
+}
+.selected-list {
+    margin-top: 10px;
+    padding: 5px;
+    background-color: transparent;
+    border-radius: 5px;
+    min-height: 30px;
+}
+
+.selected-item {
+    display: inline-block;
+    background-color:transparent;
+    {% comment %} color: white; {% endcomment %}
+    padding: 5px 10px;
+    margin: 5px;
+    border-radius: 15px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+
+
+</style>
+
+<div class="container mt-5">
+
+
+    {% if success %}
+        <p id="success-message" class="text-center mt-2" style="color: #28a745; font-size: 16px;">{{ success }}</p>
+        <script>
+            setTimeout(function() {
+                const successMessageElement = document.getElementById('success-message');
+                if (successMessageElement) {
+                    successMessageElement.style.display = 'none';
+                }
+            }, 4000); // Hide after 4 seconds
+        </script>
+    {% elif error %}
+        <p id="error-message" class="text-center mt-2" style="color: #dc3545; font-size: 16px;">{{ error }}</p>
+        <script>
+            setTimeout(function() {
+                const errorMessageElement = document.getElementById('error-message');
+                if (errorMessageElement) {
+                    errorMessageElement.style.display = 'none';
+                }
+            }, 4000); // Hide after 4 seconds
+        </script>
+    {% endif %}
+
+
+
+
+
+
+    <form action="{% url 'DjangoHUDApp:profileupdate' %}" method="POST" name="updateprofile_form" enctype="multipart/form-data">
+        {% csrf_token %}
+        <h1 class="text-center">Update Profile</h1>
+
+        <!-- Search Section (Email) -->
+        <div class="row mt-4">
+            <div class="col-md-4 form-group">
+                <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                <input type="email" id="email" name="email" class="form-control form-control-lg" placeholder="Enter email to search" value="{{ profile.email|default:'' }}" required >
+            </div>
+        </div>
+
+        <div class="search-button">
+            <button type="submit" name="search" class="btn btn-theme" 
+            style="border-radius: 8px; font-size: 18px; padding: 10px;  width:150px; border: none; background-color: var(--bs-theme);"  >Search</button>
+        </div>
+
+        <!-- Update Section (Details) -->
+        <div class="row mt-4">
+                    <div class="col-md-4 form-group">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" id="password" name="password" class="form-control form-control-lg" value="{{ profile.password|default:'' }}" {% if not profile %}disabled{% endif %}>
+                    </div>
+
+                    <div class="col-md-4 form-group">
+                        <label for="mobile_number" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                        <input type="tel" id="mobile_number" name="mobile_number" class="form-control form-control-lg" 
+                            value="{{ profile.mobile_number|default:'' }}" 
+                            pattern="[6789][0-9]{9}" maxlength="10" 
+                            {% if not profile %}disabled{% endif %} required>
+                        <span id="mobileError" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-4 form-group">
+                        <label for="address" class="form-label">Address <span class="text-danger">*</span></label>
+                        <input type="text" id="address" name="address" class="form-control form-control-lg" 
+                            value="{{ profile.address|default:''   }}" {% if not profile %}disabled{% endif %}>
+                    </div>
+
+        </div>
+
+
+
+       
+
+
+        <div class="row mt-4">
+            <div class="col-md-4 form-group">
+                <label for="experience" class="form-label">Experience (in years) <span class="text-danger">*</span></label>
+                <input type="number" id="experience" name="experience" class="form-control form-control-lg" 
+                    value="{{ profile.experience|default:''   }}" {% if not profile %}disabled{% endif %}>
+            </div>
+            <div class="col-md-4 form-group">
+                <label for="bank_name" class="form-label">Bank Name <span class="text-danger">*</span></label>
+                <input type="text" id="bank_name" name="bank_name" class="form-control form-control-lg" 
+                    value="{{ profile.bank_name|default:''   }}" {% if not profile %}disabled{% endif %}>
+            </div>
+            <div class="col-md-4 form-group">
+                <label for="branch_name" class="form-label">Branch Name <span class="text-danger">*</span></label>
+                <input type="text" id="branch_name" name="branch_name" class="form-control form-control-lg" 
+                    value="{{ profile.branch_name|default:''   }}" {% if not profile %}disabled{% endif %}>
+            </div>
+
+
+        </div>
+
+        <div class="row mt-4">
+            
+            <!-- IFSC Code Field -->
+                    <div class="col-md-4 form-group">
+                        <label for="ifsc_code" class="form-label">IFSC Code <span class="text-danger">*</span></label>
+                        <input type="text" id="ifsc_code" name="ifsc_code" class="form-control form-control-lg" 
+                            value="{{ profile.ifsc_code|default:''   }}" {% if not profile %}disabled{% endif %}>
+                    </div>
+
+                    <!-- Account Number Field -->
+                    <div class="col-md-4 form-group">
+                        <label for="account_number" class="form-label">Account Number <span class="text-danger">*</span></label>
+                        <input type="text" id="account_number" name="account_number" class="form-control form-control-lg" 
+                            value="{{ profile.account_number|default:''   }}" {% if not profile %}disabled{% endif %}>
+                    </div>
+
+                    <div class="col-md-4 form-group">
+                        <label for="designation" class="form-label">Designation <span class="text-danger">*</span></label>
+                        <select id="designation" name="designation" class="form-select form-select-lg" {% if not profile %}disabled{% endif %}>
+                            <option value="{{ profile.designation|default:''   }}" disabled selected>Select the Designation</option>
+                            {% for designation in designations %}
+                                <option value="{{ designation }}" {% if profile.designation == designation %}selected{% endif %}>{{ designation }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+
+        </div>
+
+
+        <div class="row mt-4">
+
+            <div class="col-md-4 form-group">
+                <label for="state" class="form-label">State <span class="text-danger">*</span></label>
+                <select id="state" name="state" class="form-select form-select-lg" {% if not profile %}disabled{% endif %}>
+                    <option value="{{ profile.state|default:''   }}" disabled selected>Select the State</option>
+                    {% for state in states %}
+                        <option value="{{ state }}" {% if profile.state == state %}selected{% endif %}>{{ state }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            
+           
+                 <!-- Skills Multi-select -->
+                        <div class="col-md-4 form-group">
+                            <label for="skillsDropdown" class="form-label">Skills</label>
+                            <div class="dropdown">
+                                <button class="form-select form-select-lg d-flex align-items-center overflow-hidden" type="button" id="skillsDropdown" data-bs-toggle="dropdown" aria-expanded="false"{% if not profile %}disabled{% endif %}>
+                                    <div class="skills-container d-flex flex-nowrap align-items-center">
+                                        <span class="placeholder-text">Select Skills</span>
+                                    </div>
+                                </button>
+                                <ul class="dropdown-menu custom-dropdown" aria-labelledby="skillsDropdown">
+                                    {% for skill in skills %}
+                                    <li class="dropdown-item custom-item">
+                                        <input type="checkbox" class="skill-checkbox" name="skills" value="{{ skill }}" {% if skill in profile.skills %}checked{% endif %}> 
+                                        <span>{{ skill }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Languages Multi-select -->
+                        <div class="col-md-4 form-group">
+                            <label for="languageDropdown" class="form-label">Languages</label>
+                            <div class="dropdown">
+                                <button class="form-select form-select-lg d-flex align-items-center overflow-hidden" type="button" id="languageDropdown" data-bs-toggle="dropdown" aria-expanded="false" {% if not profile %}disabled{% endif %}>
+                                    <div class="languages-container d-flex flex-nowrap align-items-center">
+                                        <span class="placeholder-text">Select Languages</span>
+                                    </div>
+                                </button>
+                                <ul class="dropdown-menu custom-dropdown" aria-labelledby="languageDropdown">
+                                    {% for language in languages %}
+                                    <li class="dropdown-item custom-item">
+                                        <input type="checkbox" class="language-checkbox" name="languages" value="{{ language }}" {% if language in profile.languages %}checked{% endif %}> 
+                                        <span>{{ language }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+
+            
+            
+            
+
+        </div>
+
+
+        <div class="search-button d-flex justify-content-center">
+            <button type="submit" name="update_profile" class="btn btn-theme" {% if not profile %}disabled{% endif %}
+             style="border-radius: 8px; font-size: 18px; padding: 10px;  width:170px; border: none; background-color: var(--bs-theme); "
+            >Update Profile</button>
+           
+        </div>
+
+    </form>
+</div>
+
+
+
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Skills functionality
+        const skillsDropdown = document.getElementById('skillsDropdown');
+        const skillsContainer = skillsDropdown.querySelector('.skills-container');
+        const skillsPlaceholderText = skillsContainer.querySelector('.placeholder-text');
+        const skillCheckboxes = document.querySelectorAll('.skill-checkbox');
+
+        const updateSelectedSkills = () => {
+            const selectedSkills = Array.from(skillCheckboxes)
+                .filter(checkbox => checkbox.checked)
+                .map(checkbox => checkbox.value);
+
+            skillsContainer.innerHTML = '';
+            selectedSkills.forEach(skill => {
+                const skillPill = document.createElement('span');
+                skillPill.className = 'skill-pill me-2 d-flex align-items-center';
+                skillPill.textContent = skill;
+
+                const removeIcon = document.createElement('span');
+                removeIcon.className = 'ms-2 fw-bold cursor-pointer';
+                removeIcon.innerHTML = '&times;';
+                removeIcon.addEventListener('click', () => {
+                    const checkbox = Array.from(skillCheckboxes).find(cb => cb.value === skill);
+                    if (checkbox) checkbox.checked = false;
+                    updateSelectedSkills();
+                });
+
+                skillPill.appendChild(removeIcon);
+                skillsContainer.appendChild(skillPill);
+            });
+
+            if (selectedSkills.length === 0) {
+                skillsContainer.innerHTML = '';
+                skillsContainer.appendChild(skillsPlaceholderText);
+            }
+        };
+
+        skillCheckboxes.forEach(checkbox => checkbox.addEventListener('change', updateSelectedSkills));
+        updateSelectedSkills();
+
+        // Languages functionality
+        const languageDropdown = document.getElementById('languageDropdown');
+        const languagesContainer = languageDropdown.querySelector('.languages-container');
+        const languagesPlaceholderText = languagesContainer.querySelector('.placeholder-text');
+        const languageCheckboxes = document.querySelectorAll('.language-checkbox');
+
+        const updateSelectedLanguages = () => {
+            const selectedLanguages = Array.from(languageCheckboxes)
+                .filter(checkbox => checkbox.checked)
+                .map(checkbox => checkbox.value);
+
+            languagesContainer.innerHTML = '';
+            selectedLanguages.forEach(language => {
+                const languagePill = document.createElement('span');
+                languagePill.className = 'language-pill me-2 d-flex align-items-center';
+                languagePill.textContent = language;
+
+                const removeIcon = document.createElement('span');
+                removeIcon.className = 'ms-2 fw-bold cursor-pointer';
+                removeIcon.innerHTML = '&times;';
+                removeIcon.addEventListener('click', () => {
+                    const checkbox = Array.from(languageCheckboxes).find(cb => cb.value === language);
+                    if (checkbox) checkbox.checked = false;
+                    updateSelectedLanguages();
+                });
+
+                languagePill.appendChild(removeIcon);
+                languagesContainer.appendChild(languagePill);
+            });
+
+            if (selectedLanguages.length === 0) {
+                languagesContainer.innerHTML = '';
+                languagesContainer.appendChild(languagesPlaceholderText);
+            }
+        };
+
+        languageCheckboxes.forEach(checkbox => checkbox.addEventListener('change', updateSelectedLanguages));
+        updateSelectedLanguages();
+    });
+</script>
+
+<style>
+    .skills-container, .languages-container {
+        display: flex;
+        overflow-x: auto; /* Enable horizontal scrolling */
+        white-space: nowrap; /* Prevent line breaks */
+        padding: 0.25rem;
+        gap: 0.5rem; /* Space between pills */
+        height:1.5rem;
+        {% comment %} scrollbar-width: thin; /* Thin scrollbar for Firefox */ {% endcomment %}
+        scrollbar-width: none;
+    }
+    .skills-container::-webkit-scrollbar, .languages-container::-webkit-scrollbar {
+        display:none;
+    }
+    .skills-container::-webkit-scrollbar-thumb, .languages-container::-webkit-scrollbar-thumb {
+        background: #ccc; /* Color of the scrollbar thumb */
+        border-radius: 3px;
+    }
+    .skills-container::-webkit-scrollbar-track, .languages-container::-webkit-scrollbar-track {
+        background: #f8f9fa; /* Color of the scrollbar track */
+    }
+    .skill-pill, .language-pill {
+        display: inline-flex;
+        align-items: center;
+        
+    }
+    .cursor-pointer {
+        cursor: pointer;
+    }
+    .placeholder-text {
+        font-size: 1rem;
+    }
+</style>
+
+
+
+
+
+
+
+
+
+
+<script>
+    {% comment %} document.addEventListener("DOMContentLoaded", function () {
+        function updateSelection(checkboxClass, hiddenInputId, displayDivId) {
+            const checkboxes = document.querySelectorAll(checkboxClass);
+            const hiddenInput = document.getElementById(hiddenInputId);
+            const displayDiv = document.getElementById(displayDivId);
+    
+            function updateValues() {
+                let selectedItems = [];
+                checkboxes.forEach(checkbox => {
+                    if (checkbox.checked) {
+                        selectedItems.push(checkbox.value);
+                    }
+                });
+                hiddenInput.value = selectedItems.join(",");
+                displayDiv.innerHTML = selectedItems.length ? "<strong>Selected:</strong> " + selectedItems.join(", ") : "";
+            }
+    
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener("change", updateValues);
+            });
+    
+            updateValues(); // Initialize values on page load
+        }
+    
+        updateSelection(".skill-checkbox", "selectedSkills", "selectedSkillsDisplay");
+        updateSelection(".language-checkbox", "selectedLanguages", "selectedLanguagesDisplay");
+    }); {% endcomment %}
+
+
+
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const mobileField = document.getElementById("mobile_number");
+        const mobileError = document.getElementById("mobileError");
+
+        mobileField.addEventListener("input", function() {
+            const mobilePattern = /^[6789]\d{9}$/;
+            if (!mobilePattern.test(mobileField.value)) {
+                mobileError.textContent = "Mobile number must be 10 digits and start with 6, 7, 8, or 9.";
+            } else {
+                mobileError.textContent = "";
+            }
+        });
+    });
+    </script>
+    
+
+{% endblock %}

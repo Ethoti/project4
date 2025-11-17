@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% load static %}
+{% load custom_filters %}  <!-- Ensure custom filters are loaded -->
+
+{% block title %}Expenses List{% endblock %}
+
+{% block js %}
+    <script src="{% static 'plugins/@highlightjs/cdn-assets/highlight.min.js' %}"></script>
+    <script src="{% static 'js/demo/highlightjs.demo.js' %}"></script>
+    <script src="{% static 'js/demo/sidebar-scrollspy.demo.js' %}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+{% endblock %}
+
+<style>
+    .card {
+        position: relative;
+        border: 2px solid transparent;
+        overflow: hidden;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        margin: 5px 0 !important;
+        padding: 20px;
+        background-color: #fff;
+    }
+
+    .card-arrow {
+        position: absolute;
+    }
+
+    .card-arrow-top-left,
+    .card-arrow-top-right,
+    .card-arrow-bottom-left,
+    .card-arrow-bottom-right {
+        border-style: solid;
+        border-color: transparent;
+    }
+
+    .card-arrow-top-left {
+        border-width: 0 10px 10px 0;
+        top: -10px;
+        left: -10px;
+    }
+
+    .card-arrow-top-right {
+        border-width: 0 0 10px 10px;
+        top: -10px;
+        right: -10px;
+    }
+
+    .card-arrow-bottom-left {
+        border-width: 10px 10px 0 0;
+        bottom: -10px;
+        left: -10px;
+    }
+
+    .card-arrow-bottom-right {
+        border-width: 10px 0 0 10px;
+        bottom: -10px;
+        right: -10px;
+    }
+
+    .table-responsive {
+        max-height: 400px;
+        overflow: auto;
+        padding: 15px;
+        border: 1px solid #bab9b6;
+        border-radius: 5px;
+        margin: 10px 0;
+    }
+
+    .table {
+        table-layout: auto;  /* This allows the cells to expand based on content */
+    }
+
+    .table th {
+        color: var(--bs-theme) !important;
+        font-size: 14px !important;
+    }
+
+    .table th, .table td {
+        white-space: normal;  /* Allows the text to wrap if it's too long */
+        word-wrap: break-word; /* Ensures long words break if needed */
+    }
+
+    .table td {
+        min-width: 100px; /* Optional: Set a minimum width for better display */
+    }
+
+    .table th:nth-child(2) {
+        width: 50px !important;  /* Set the width */
+        white-space: nowrap;     /* Prevent text from wrapping */
+    }
+</style>
+
+{% block content %}
+
+<div class="container mt-4">
+    <h2 class="text-center text-theme">Expenses List</h2>
+    <div class="card h-100" style="border: 1px solid #bab7b6; padding: 20px !important; border-radius: 0px; box-sizing: border-box;">
+        <div class="card-arrow">
+            <div class="card-arrow-top-left"></div>
+            <div class="card-arrow-top-right"></div>
+            <div class="card-arrow-bottom-left"></div>
+            <div class="card-arrow-bottom-right"></div>
+        </div>
+
+        <!-- Wrapper for table with scrolling and spacing -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped">
+                <thead class="thead-dark">
+                    <tr>
+                        {% for col in columns|slice":9" %}
+                            <th style="color: var(--bs-theme) !important; font-size: 15px !important;">{{ col }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Populate table data based on spreadsheet -->
+                    {% for row in table_data %}
+                        <tr>
+                            {% for col in columns|slice":9" %}
+                                <td>{{ row|get_item:col }}</td>  <!-- Ensure the filter is working correctly -->
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

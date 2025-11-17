@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Update Task{% endblock %}
+
+{% block js %}
+<script src="{% static 'plugins/@highlightjs/cdn-assets/highlight.min.js' %}"></script>
+<script src="{% static 'js/demo/highlightjs.demo.js' %}"></script>
+<script src="{% static 'js/demo/sidebar-scrollspy.demo.js' %}"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+{% endblock %}
+
+{% block content %}
+<style>
+    /* General styles */
+    body {
+        font-family: Arial, sans-serif;
+    }
+
+    .container {
+        max-width: 700px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 20px;
+        font-size: 2rem;
+    }
+
+    /* Search bar */
+    .search-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    form select option {
+        background-color: #ffffff; /* Default background for options */
+        color: #000000; /* Default text color */
+    }
+   
+
+   
+
+    /* Form styles */
+    form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    form label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    form input,
+    form select,
+    form textarea {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ccc;
+        background-color: transparent;
+        border-radius: 4px;
+        border: 1px solid ; /* Border color adjusted per theme */
+        font-size: 14px;
+
+    }
+
+    form textarea {
+        resize: none;
+    }
+
+    form .full-width {
+        grid-column: span 2;
+    }
+
+    
+
+   
+</style>
+
+<div class="container">
+
+    
+
+    <h1 class="text-center ">Update Task</h1>
+    <form method="post" action="">
+        {% csrf_token %}
+
+        <div >
+            <label for="Task_Name">Task Name:</label>
+            <div class="search-bar">
+                <input type="text" id="searchTaskName" name="searchTaskName" placeholder="Search Task Name">
+                <button type="submit" name="search" class="btn btn-lg btn-primary" >Search</button>
+            </div>
+        </div>
+
+        <div class="full-width">
+            <label for="Task_Details">Task Details:</label>
+            <textarea id="Task_Details" name="Task_Details" rows="4" required></textarea>
+        </div>
+
+        <div>
+            <label for="AssignedTo">Assigned To:</label>
+            <select id="AssignedTo" name="AssignedTo" required>
+                <option value="">Select Assigned To</option>
+                {% for email in assigned_to_options %}
+                <option value="{{ email }}">{{ email }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="Status">Status:</label>
+            <select id="Status" name="Status" required>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="StartDate">Start Date:</label>
+            <input type="date" id="StartDate" name="StartDate" required>
+        </div>
+
+        <div>
+            <label for="EndDate">End Date:</label>
+            <input type="date" id="EndDate" name="EndDate">
+        </div>
+
+        <div>
+            <label for="On_site_Off_site">On Site / Off Site:</label>
+            <input type="checkbox" id="On_site_Off_site" name="On_site_Off_site">
+            <span>Check for On Site (Leave unchecked for Off Site)</span>
+        </div>
+
+        <div>
+            <label for="FullDay_Half_day">Full Day / Half Day:</label>
+            <input type="checkbox" id="FullDay_Half_day" name="FullDay_Half_day">
+            <span>Check for Full Day (Leave unchecked for Half Day)</span>
+        </div>
+
+        <div class="full-width">
+            <label for="Remarks">Remarks:</label>
+            <textarea id="Remarks" name="Remarks" rows="3"></textarea>
+        </div>
+
+        <div class="search-button">
+            <button type="submit" name="update_task" class="btn btn-lg btn-primary" >Update Task</button>
+           
+        </div>
+    </form>
+</div>
+
+
+{% endblock %}

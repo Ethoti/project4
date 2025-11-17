@@ -1,0 +1,115 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Assign Access{% endblock %}
+
+{% block content %}
+<div class="assign-access">
+    <h1 class="text-center">Assign Access</h1>
+
+    <form action="{% url 'DjangoHUDApp:access_assign' %}" method="POST" class="centered-form">
+        {% csrf_token %}
+
+        <!-- Dropdown for Role -->
+        <div class="mb-3">
+            <label class="form-label">Select Role</label>
+            <select id="role-select" name="role" class="form-select form-select-lg" required>
+                <option value="">Select Role</option>
+                <option value="Manager">Manager</option>
+                <option value="User">User</option>
+                <option value="Co-Ordinator">Co-Ordinator</option>
+            </select>
+        </div>
+
+        <!-- Dropdown for Profile Email -->
+        <div class="mb-3">
+            <label class="form-label">Select Profile (Email)</label>
+            <select id="email-select" name="email_id" class="form-select form-select-lg " required>
+                <option value="">Select Email</option>
+                <!-- Options will be dynamically populated via JavaScript -->
+            </select>
+        </div>
+
+        <!-- Checkboxes for Access -->
+        <div class="mb-3">
+            <label class="form-label">Assign Access</label>
+            <div class="form-check">
+                <input type="checkbox" name="campus_training" class="form-check-input" id="campus_training">
+                <label class="form-check-label" for="campus_training">Campus training</label>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" name="placement_training" class="form-check-input" id="placement_training">
+                <label class="form-check-label" for="placement_training">Placement training</label>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" name="lateral_training" class="form-check-input" id="lateral_training">
+                <label class="form-check-label" for="lateral_training">Lateral training</label>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" name="corporate_training" class="form-check-input" id="corporate_training">
+                <label class="form-check-label" for="corporate_training">Corporate training</label>
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="mb-3" style="display: flex; justify-content: center;">
+            <button type="submit" class="btn btn-theme"
+            style=" border-radius: 8px; font-size: 18px; padding: 10px;  width:170px; border: none; background-color: var(--bs-theme); "
+            >Submit</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.getElementById('role-select').addEventListener('change', function () {
+        const role = this.value;
+
+        // Fetch filtered email options based on the selected role
+        fetch(`/get_emails_by_role/?role=${role}`)
+            .then(response => response.json())
+            .then(data => {
+                const emailSelect = document.getElementById('email-select');
+                emailSelect.innerHTML = '<option value="">Select Email</option>'; // Reset options
+                data.emails.forEach(email => {
+                    emailSelect.innerHTML += `<option value="${email}">${email}</option>`;
+                });
+            })
+            .catch(error => console.error('Error fetching emails:', error));
+    });
+</script>
+
+<style>
+    .centered-form {
+        max-width: 330px;
+        margin: 0 auto;
+    }
+    .form-label,.form-check-label{
+        font-weight: bold;
+       
+    }
+    .submit-btn {
+        width: 30%;
+       
+        border-radius: 8px; 
+        font-size: 18px; 
+        padding: 10px; 
+        margin-top: 20px; 
+        margin-bottom: 1rem;
+        display: block;
+        margin-left: auto; 
+        margin-right: auto;
+        color: white; 
+        border: none;
+    }
+    @media (max-width: 767px) {
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .submit-btn {
+            margin-bottom: 1.5rem;
+            width: 50%; 
+        }
+    }
+</style>
+{% endblock %}

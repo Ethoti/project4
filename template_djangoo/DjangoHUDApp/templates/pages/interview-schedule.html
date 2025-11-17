@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Interview Schedule{% endblock %}
+
+{% block content %}
+<style>
+    .form-group label {
+        font-weight: bold;
+        display: inline-block;
+        margin-bottom: 0.8rem;
+    }
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        margin-bottom: 0.6rem;
+    }
+    .form-group input[type="date"] {
+        width: 100%;
+    }
+   
+    @media (max-width: 767px) {
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .submit-btn {
+            margin-bottom: 1.5rem;
+            width: 50%; 
+        }
+    }
+    .alert {
+        display: inline-block; /* Take only the required width */
+        margin: 0 auto 30px; /* Center horizontally and add bottom margin */
+        text-align: center; /* Center text inside the alert */
+        max-width: 500px; /* Optional: Restrict width */
+    }
+</style>
+
+
+    <div class="container mt-5" >
+        <div class="text-center">
+            {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} text-center" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        </div>
+        
+        
+
+        
+
+
+        <form id="ats-form" action="{% url 'DjangoHUDApp:interview_schedule' %}" method="POST" name="interview_form" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            
+            <h1 class="text-center">Interview Schedule</h1>
+            <div class="row mt-4">
+                    <div class="col-md-4 form-group">
+                        <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+                        <input type="text" id="name" name="name" class="form-control form-control-lg" placeholder="Enter your name"
+                            value="{{ Interview.name }}"  required>
+                    </div>
+
+
+                    <div class="col-md-4 form-group">
+                        <label for="resume" class="form-label">Upload Resume</label>
+                        <input type="file" name="resume" id="resume" class="form-control form-control-lg" required>
+                    </div>
+                    
+                    <div class="col-md-4 form-group">
+                        <label for="job_role" class="form-label">Select Job Role</label>
+                        <select name="job_role" id="job_role" class="form-select form-select-lg" required>
+                            <option value="">Select Job Role</option>
+                            {% for role in job_roles %}
+                                <option value="{{ role }}">{{ role|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+            </div>
+          
+
+            <div class="row mt-4">
+                        <div class="col-md-4 form-group">
+                            <label for="atsScore" class="form-label">ATS Score:</label>
+                            <input type="text" name="atsScore" id="atsScore" class="form-control form-control-lg" value="{{ score }}%" readonly>
+                        </div>
+
+                        <!-- Designation Field -->
+                        <div class="col-md-4 form-group">
+                            <label for="designation" class="form-label">Designation <span class="text-danger">*</span></label>
+                            <select id="designation" name="designation" class="form-select form-select-lg">
+                                <option value="" {% if not Interview.designation %}selected{% endif %}>Select Designation</option>
+                                <option value="Manager" {% if Interview.designation == 'Manager' %}selected{% endif %}>Manager</option>
+                                <option value="Executive" {% if Interview.designation == 'Executive' %}selected{% endif %}>Executive</option>
+                            </select>
+                        </div>
+                    
+                        <!-- Department Field -->
+                        <div class="col-md-4 form-group">
+                            <label for="department" class="form-label">Department <span class="text-danger">*</span></label>
+                            <select id="department" name="department" class="form-select form-select-lg">
+                                <option value="" {% if not Interview.department %}selected{% endif %}>Select Department</option>
+                                <option value="Training" {% if Interview.department == 'Training' %}selected{% endif %}>Training</option>
+                                <option value="Placement" {% if Interview.department == 'Placement' %}selected{% endif %}>Placement</option>
+                                <option value="Marketing" {% if Interview.department == 'Marketing' %}selected{% endif %}>Marketing</option>
+                                <option value="Co-ordinator" {% if Interview.department == 'Co-ordinator' %}selected{% endif %}>Co-ordinator</option>
+                            </select>
+                        </div>
+                    
+            </div>
+
+            <div class="row mt-2">
+                        
+                {% comment %} <div class="col-md-4 form-group">
+                    <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+                    <select id="status" name="status" class="form-select form-select-lg">
+                        <option value="" {% if not Interview.status %}selected{% endif %}>Select Status</option>
+                        <option value="Pending" {% if Interview.status == 'Pending' %}selected{% endif %}>Pending</option>
+                        <option value="In Progress" {% if Interview.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                        <option value="Completed" {% if Interview.status == 'Completed' %}selected{% endif %}>Completed</option>
+
+                    </select>
+                </div> {% endcomment %}
+
+            </div>
+
+
+            <div class="text-center mt-3">
+                <button type="submit" class="btn btn-theme"
+                style="border-radius: 8px; font-size: 18px; padding: 10px;  width:170px; border: none; background-color: var(--bs-theme); "
+                >Submit</button>
+            </div>
+
+
+
+
+
+        </form>
+    </div>
+    <script>
+            // Hide success and error messages after 4 seconds
+            setTimeout(function() {
+                const successMessage = document.querySelector('.alert-success');
+                const errorMessage = document.querySelector('.alert-danger');
+                if (successMessage) {
+                    successMessage.style.display = 'none';
+                }
+                if (errorMessage) {
+                    errorMessage.style.display = 'none';
+                }
+            }, 3000); // Set timeout to 4000ms (4 seconds)
+       
+        
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('ats-form');
+            const resumeInput = document.getElementById('resume');
+            const jobRoleInput = document.getElementById('job_role');
+            const atsScoreField = document.getElementById('atsScore');
+
+            const updateScore = () => {
+                const formData = new FormData(form);
+                if (resumeInput.files.length > 0 && jobRoleInput.value) {
+                    fetch("{% url 'DjangoHUDApp:ats_tracker' %}", {
+                        method: "POST",
+                        body: formData,
+                        headers: {
+                            'X-CSRFToken': "{{ csrf_token }}",
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        atsScoreField.value = `${data.score}%`;
+                    })
+                    .catch(error => console.error('Error:', error));
+                }
+            };
+
+            resumeInput.addEventListener('change', updateScore);
+            jobRoleInput.addEventListener('change', updateScore);
+        });
+    </script>
+{% endblock %}

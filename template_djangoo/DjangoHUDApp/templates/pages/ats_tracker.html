@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}ATS Tracker{% endblock %}
+
+{% block js %}
+    <script src="{% static 'plugins/@highlightjs/cdn-assets/highlight.min.js' %}"></script>
+    <script src="{% static 'js/demo/highlightjs.demo.js' %}"></script>
+    <script src="{% static 'js/demo/sidebar-scrollspy.demo.js' %}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+{% endblock %}
+
+{% block content %}
+<body>
+    <div class="container mt-5" style="max-width: 600px; margin: 0 auto;">
+        <h2 class="text-center">ATS Score Tracker</h2>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <!-- Job Role Dropdown -->
+            <div class="mb-3">
+                <label for="job_role" class="form-label">Select Job Role</label>
+                <select name="job_role" id="job_role" class="form-control" required>
+                    <option value="" disabled selected>Select Job Role</option>
+                    {% for role in job_roles %}
+                        <option value="{{ role }}" style="color: black;">{{ role|title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="resume_file" class="form-label">Upload Resume</label>
+                <input type="file" name="resume_file" id="resume_file" class="form-control" required>
+            </div>
+
+            <button type="submit" class="btn btn-theme w-100" style="font-size:20px;">Calculate ATS Score</button>
+        </form>
+
+        {% if score is not None %}
+        <div class="mt-4">
+            <h4 class="text-center">Your ATS Score: <span class="text-success">{{ score }}%</span></h4>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Custom CSS -->
+    <style>
+        /* Change the dropdown option text color to black */
+        #job_role option {
+            color: black !important;
+        }
+    </style>
+</body>
+{% endblock %}

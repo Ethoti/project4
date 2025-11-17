@@ -1,0 +1,302 @@
+
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Payroll{% endblock %}
+
+{% block js %}
+    <script src="{% static 'plugins/@highlightjs/cdn-assets/highlight.min.js' %}"></script>
+    <script src="{% static 'js/demo/highlightjs.demo.js' %}"></script>
+    <script src="{% static 'js/demo/sidebar-scrollspy.demo.js' %}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+{% endblock %}
+
+
+{% block content %}
+<div class="payroll-container">
+    <div class="payroll-form">
+        <form id="payrollForm" method="POST" action="{% url 'DjangoHUDApp:payroll' %}">
+            {% csrf_token %}
+            <h2>Check Payroll</h2>
+
+            <!-- Payroll Form -->
+            <div class="form-group">
+                <label for="employee_id">Employee ID</label>
+                <input type="text" id="employee_id" name="employee_id" class="form-control" placeholder="Enter Employee ID" required>
+            </div>
+            <div class="form-group">
+                <label for="month">Month</label>
+                <select id="month" name="month" class="form-control" required>
+                    <option value="January">January</option>
+                    <option value="February">February</option>
+                    <option value="March">March</option>
+                    <option value="April">April</option>
+                    <option value="May">May</option>
+                    <option value="June">June</option>
+                    <option value="July">July</option>
+                    <option value="August">August</option>
+                    <option value="September">September</option>
+                    <option value="October">October</option>
+                    <option value="November">November</option>
+                    <option value="December">December</option>
+                </select>
+            </div>
+
+            <!-- Button to Check Payroll -->
+            <button type="button" class="btn btn-theme" id="checkPayrollButton" style="background-color: var(--bs-theme);">Check Payroll</button>
+            <br><br>
+
+            <!-- Total Amount Section (Initially Hidden) -->
+            <div class="form-group" id="totalAmountSection" style="display: none;">
+                <label for="total_amount">Total Salary</label>
+                <input type="text" id="total_amount" name="total_amount" class="form-control" readonly>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+
+    document.getElementById('checkPayrollButton').addEventListener('click', function () {
+        const form = document.getElementById('payrollForm');
+        const formData = new FormData(form);
+        formData.append('request_type', 'json'); // Send JSON request to fetch total amount
+    
+        // First, fetch the total amount and display it
+        fetch(form.action, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            const totalAmountSection = document.getElementById('totalAmountSection');
+            totalAmountSection.style.display = 'block';
+            document.getElementById('total_amount').value = data.total_amount;
+        })
+        .catch(error => console.error('Error fetching total amount:', error));
+    
+        // Then, fetch the PDF and trigger download
+        formData.append('request_type', 'pdf'); // Change the request type for PDF
+    
+        fetch(form.action, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+            },
+            body: formData
+        })
+        .then(response => response.blob())
+        .then(blob => {
+            const link = document.createElement('a');
+            const url = window.URL.createObjectURL(blob);
+            link.href = url;
+            link.download = `Payroll_Slip_${formData.get('employee_id')}_${formData.get('month')}.pdf`;
+            link.click();
+            window.URL.revokeObjectURL(url);
+        })
+        .catch(error => console.error('Error fetching PDF:', error));
+    });
+    
+    
+    
+    const themeToggle = document.getElementById('themeToggle');
+        themeToggle.addEventListener('click', () => {
+            const body = document.body;
+            body.dataset.theme = body.dataset.theme === 'light' ? 'dark' : 'light';
+        });
+</script>
+{% endblock %}
+
+
+
+
+{% block css %}
+    <style>
+        /* Full height to center the content */
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        /* Container to center content */
+        .payroll-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+
+        /* Form Wrapper */
+        .payroll-form {
+            border-radius: 15px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            color: #fff;
+        }
+
+        h2 {
+            font-size: 30px;
+            margin-bottom: 25px;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 16px;
+            margin-top: 8px;
+            appearance: none; /* Remove default dropdown styles */
+            background-color: transparent;
+            position: relative;
+        }
+
+        .form-control:focus {
+            border-color: var(--bs-theme);
+            outline: none;
+        }
+
+        .custom-dropdown {
+            position: relative;
+            display: inline-block;
+            width: 100%; /* Full-width dropdown */
+        }
+    
+        .custom-dropdown select {
+            appearance: none; /* Remove default styles */
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 16px;
+            color: #fff; /* Dropdown text color */
+            background-color: transparent;
+            cursor: pointer;
+            padding-right: 40px; /* Space for the caret */
+        }
+       
+    
+        .custom-dropdown select:focus {
+            outline: none;
+            border-color: var(--bs-theme);
+        }
+
+        .custom-dropdown select .placeholder-option {
+            color: grey; /* Placeholder text color */
+        }
+
+        /* Styling for valid options */
+        .custom-dropdown select option {
+            color: grey; /* Option text color */
+        }
+          
+        /* Down caret symbol */
+        .custom-dropdown::after {
+            content: '\25BC'; /* Unicode for down caret */
+            font-size: 16px;
+            color: #fff; /* Caret color */
+            position: absolute;
+            top: 60%;
+            right: 15px;
+            transform: translateY(-50%);
+            pointer-events: none; /* Ensure caret doesn't interfere with clicks */
+        }
+
+        .btn-theme {
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Result Styling */
+        .result {
+            font-size: 18px;
+            color: #fff;
+            font-weight: 600;
+            display: none;
+        }
+
+        /* Dropdown option styles */
+        select.form-control option {
+            color: black;
+            background-color: #fff;
+        }
+
+        /* Style for placeholder text */
+        .custom-dropdown select .placeholder {
+            color: grey; /* Change this to the color you want for 'Select Month' */
+        }
+
+        /* Responsive design for smaller screens */
+        @media (max-width: 600px) {
+            .payroll-form {
+                padding: 20px;
+            }
+        }
+
+        /* Default color for table cells (light theme) */
+    body[data-theme="light"] h2 {
+        color: #000000 !important; /* Black text for light theme */
+    }
+    
+    /* Dark theme color for table cells */
+    body[data-theme="dark"] h2 {
+        color: #f8f9fa !important; /* White text for dark theme */
+    }
+    body[data-theme="light"] .form-group label {
+        color: #000000 !important; /* Black text for light theme */
+    }
+    
+    /* Dark theme color for table cells */
+    body[data-theme="dark"] .form-group label {
+        color: #f8f9fa !important; /* White text for dark theme */
+    }
+    body[data-theme="light"] .custom-dropdown::after {
+        color: #000000 !important; /* Black text for light theme */
+    }
+    
+    /* Dark theme color for table cells */
+    body[data-theme="dark"] .custom-dropdown::after {
+        color: #f8f9fa !important; /* White text for dark theme */
+    }
+    body[data-theme="light"]  .custom-dropdown select .placeholder-option {
+        color: #000000 !important; /* Black text for light theme */
+    }
+    
+    /* Dark theme color for table cells */
+    body[data-theme="dark"]  .custom-dropdown select .placeholder-option { 
+        color: #f8f9fa !important; /* White text for dark theme */
+    }
+    
+    
+    
+    </style>
+{% endblock %}

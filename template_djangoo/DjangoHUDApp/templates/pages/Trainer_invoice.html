@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        /* Your inline CSS styles can go here as a fallback */
+        body {
+            font-family: Arial, sans-serif;
+            color: #000;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+            font-weight: bold;
+        }
+
+        .invoice-container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            border: 2px solid #002060;
+            background-color: #fff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .invoice-header .company-info {
+            font-size: 12px;
+            line-height: 1.5;
+            color: #333;
+        }
+
+        .invoice-header .company-logo img {
+            max-width: 150px;
+        }
+
+        .invoice-title {
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            background-color: #002060;
+            color: #fff;
+            padding: 8px 0;
+            margin-bottom: 20px;
+        }
+
+        .bill-to {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .bill-to .details {
+            width: 65%;
+            border: 1px solid #000;
+            padding: 10px;
+            font-size: 12px;
+            color: #333;
+        }
+
+        .bill-to .invoice-info {
+            width: 30%;
+            text-align: right;
+            font-size: 12px;
+            color: #333;
+        }
+
+        table.invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .invoice-table {
+width: 100%;
+border-collapse: collapse;
+margin-top: 10px;
+font-size: 12px;
+}
+
+.invoice-table th,
+.invoice-table td {
+border: 1px solid #002060;
+padding: 8px;
+text-align: center;
+vertical-align: middle;
+}
+
+.invoice-table th {
+background-color: #002060;
+color: #fff;
+font-weight: bold;
+font-size: 14px;
+text-transform: uppercase;
+}
+
+.invoice-table tbody td {
+text-align: center;
+font-size: 12px;
+vertical-align: middle;
+}
+
+.invoice-table tfoot td {
+font-weight: bold;
+background-color: #f0f0f0;
+padding: 10px;
+}
+
+.invoice-table tfoot td:first-child {
+text-align: left;
+}
+
+.invoice-table tfoot td:last-child {
+text-align: right;
+}
+.footer-section {
+            margin-top: 30px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .signatory {
+            text-align: right;
+            font-size: 12px;
+            font-style: italic;
+            margin-top: 30px;
+        }
+
+        .signatory-seal {
+            text-align: right;
+            font-size: 12px;
+            font-weight: normal;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="invoice-container">
+    <div class="invoice-title">
+        <div >INVOICE</div>
+    </div>
+    <table  style="width: 100%; border: none;">
+        <tr>
+            <td style="width: 40%;  border:None;">
+                <!-- Company Logo -->
+                <img src="{{ logo_url }}" alt="Company Logo" style="max-width: 150px;"><br>
+             
+            </td>
+            <td style="width: 60%;text-align: right;border:None; font-size: 12px">
+                <!-- Company Info -->
+                <p><strong>Invoice Date:</strong> {{invoice_date}}<br>
+                    <strong>Invoice No:</strong>{{invoice_no}}</p>
+            </td>
+        </tr>
+    </table>
+    
+    
+
+    <table style="width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 12px; table-layout: fixed;">
+        <!-- Table Header -->
+        <thead>
+            <tr style="background-color: #f2f2f2; border: 1px solid #000; ">
+                <th style=" border: 1px solid #000; text-align: center; padding: 8px; width:75px;">S.No</th>
+                <th style=" border: 1px solid #000; text-align: left; padding: 8px; width:75px;">Description</th>
+                <th style=" border: 1px solid #000; text-align: center; padding: 8px; width:75px;">Company</th>
+                <th style=" border: 1px solid #000; text-align: center; padding: 8px; width:75px;">Mode</th>
+                <th style="border: 1px solid #000; text-align: center; padding: 8px; width:75px;">TRG Hours</th>
+                <th style=" border: 1px solid #000; text-align: center; padding: 8px; width:75px;">Date</th>
+                <th style="border: 1px solid #000; text-align: right; padding: 8px; width:75px;">Amount</th>
+            </tr>
+        </thead>
+    
+        <!-- Table Body -->
+        <tbody>
+            <tr style="border: 1px solid #000; width:20px;">
+                <td style="border: 1px solid #000; text-align: center; padding: 8px; width:120px;">1</td>
+                <td style="border: 1px solid #000; text-align: left; padding: 8px; width:120px;">{{Purpose_of_Travel}}</td>
+                <td style="border: 1px solid #000; text-align: center; padding: 8px; width:120px;">{{ company }}</td>
+                <td style="border: 1px solid #000; text-align: center; padding: 8px; width:120px;">{{ mode }}</td>
+                <td style="border: 1px solid #000; text-align: center; padding: 8px; width:120px;">{{ tg_hours }}</td>
+                <td style="border: 1px solid #000; text-align: center; padding: 8px; width:120px;">{{ Training_date }}</td>
+                <td style="border: 1px solid #000; text-align: right; padding: 8px; width:120px;">{{training_amount}}</td>
+            </tr>
+            <tr style="border: 1px solid #000;">
+                <td style="border: 1px solid #000; width:100px; text-align: center; padding: 8px;">2</td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;">Misc Expenses</td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;"></td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;"></td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;"></td>
+               
+                <td style="border: 1px solid #000; width:100px; text-align: center; padding: 8px;">-</td>
+                <td style="border: 1px solid #000; width:100px; text-align: right; padding: 8px;">{{misc_expenses}}</td>
+            </tr>
+            <tr style="border: 1px solid #000;">
+                <td style="border: 1px solid #000; width:100px; text-align: center; padding: 8px;">3</td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;">Travel Expenses</td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;"></td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;"></td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;"></td>
+               
+                <td  style="border: 1px solid #000; width:100px;  text-align: center; padding: 8px;">-</td>
+                <td style="border: 1px solid #000;  width:100px; text-align: right; padding: 8px;">{{travel_expenses}}</td>
+            </tr>
+            <tr style="border: 1px solid #000;">
+                <td style="border: 1px solid #000; width:100px; text-align: center; padding: 8px;">4</td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;">Food Expenses</td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;"></td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;"></td>
+                <td style="border: 1px solid #000; width:100px; text-align: left; padding: 8px;"></td>
+               
+                <td style="border: 1px solid #000; width:100px; text-align: center; padding: 8px;">-</td>
+                <td style="border: 1px solid #000; width:100px; text-align: right; padding: 8px;">{{food_expenses}}</td>
+            </tr>
+            <tr style="border: 1px solid #000;">
+                <td style="border: 1px solid #000; width:130px; text-align: center; padding: 8px;">-</td>
+                <td style="border: 1px solid #000; width:130px; text-align: left; padding: 8px;">GST%</td>
+                <td style="border: 1px solid #000; width:130px; text-align: left; padding: 8px;"></td>
+                <td style="border: 1px solid #000; width:130px; text-align: left; padding: 8px;"></td>
+                <td style="border: 1px solid #000; width:130px; text-align: left; padding: 8px;"></td>
+                <td style="border: 1px solid #000; width:130px; text-align: center; padding: 8px;">-</td>
+                <td style="border: 1px solid #000; width:130px; text-align: right; padding: 8px;">{{gst_percentage}}</td>
+            </tr>
+        </tbody>
+    </table>
+    
+
+  
+    
+    <div>
+        <tr>
+            <!-- Left Column: Grand Total (In Words) -->
+            <td colspan="3" style="vertical-align: top; text-align: left; padding-top: 20px; ">
+                <strong style="font-size:15px;">Grand Total (In Words):</strong><br>
+                {{ grand_total_words }}
+            </td>
+
+            <!-- Right Column: Amount Details -->
+            <td colspan="3" style="vertical-align: top; text-align: right; padding-top: 20px;"> 
+                Grand Total: {{ grand_total }}</p>
+            </td>
+        </tr>
+    </tfoot>
+    <div style="font-size:12px;">
+               <p>PAN Number: {{ pan_no }}<br>
+                    GST Number: {{ gst_no }}<br><p></p>
+                    Bank Name: {{ bank_name }}<br>
+                    Name:{{account_name}}<br>
+                    Acc.No: {{ account_no }}<br>
+                    Branch: {{ branch }}<br>
+                    IFSC Code: {{ ifsc_code }}</p>
+         
+               </div> 
+   
+</div>
+</body>
+</html>
+
+
+
+</div>
+</body>
+</html>

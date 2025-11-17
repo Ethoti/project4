@@ -1,0 +1,598 @@
+
+
+{% extends 'base.html' %} {% block content %}
+
+<!-- Styles -->
+<style>
+  .form-group label {
+    font-weight: bold;
+    display: inline-block;
+    margin-bottom: 0.8rem;
+  }
+
+  .form-group input,
+  .form-group select {
+    width: 100%;
+    margin-bottom: 0.6rem;
+    font-size: 16px;
+    padding: 12px;
+  }
+
+  .form-group input[type="date"] {
+    width: 100%;
+  }
+
+  .submit-btn {
+    width: 150px;
+    background-color: #3cd2a5;
+    border-color: #3cd2a5;
+    border-radius: 8px;
+    padding: 8px 16px;
+    color: white;
+    border: none;
+  }
+
+  @media (max-width: 767px) {
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .submit-btn {
+      margin-bottom: 1.5rem;
+      width: 100%;
+    }
+  }
+
+  .table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 20px;
+    max-width: 100%; 
+  }
+
+  .table {
+    {% comment %} min-width: 1000px; {% endcomment %}
+    table-layout: auto;
+    width: 100%;
+  }
+
+  .table input,
+  .table select {
+    width: 250px;
+  }
+
+   .table th {
+    {% comment %} padding-top: 10px; {% endcomment %}
+  } 
+
+  .table th td {
+    font-size: 18px;
+    font-weight: bold;
+    text-align: center;
+    padding: 8px 12px;
+  }
+
+  /* Modal Background */
+  #editModal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: var(--select-bg-color);
+    {% comment %} background-color: #1d2835; /* Background color */ {% endcomment %}
+    {% comment %} color: white; {% endcomment %}
+    padding: 20px;
+    border-radius: 10px;
+    width: 90%; /* Adjust width for responsiveness */
+    max-width: 500px; /* Set max-width for larger screens */
+    box-shadow: 5px 8px 18px rgba(0, 0, 0, 0.2);
+    z-index: 9999;
+    overflow: visible; /* Allow content to overflow */
+    height: auto; /* Auto height to avoid scroll */
+  }
+  #closeModal {
+    position: absolute;
+    top: 2px;
+    right: 10px;
+    font-size: 30px;
+    {% comment %} color: white; {% endcomment %}
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  /* Modal Title */
+  #editModal h2 {
+    font-size: 24px;
+    margin-bottom: 15px;
+  }
+
+  /* Form styling */
+  #editModal .form-row {
+    display: flex;
+    flex-wrap: wrap; /* Allow wrapping to handle responsiveness */
+    margin-bottom: 15px;
+  }
+
+  #editModal .form-col {
+    flex: 1 1 45%; /* Use flexbox to create two columns */
+    padding: 0 10px;
+    margin-bottom: 15px; /* Margin for spacing */
+  }
+
+  #editModal .form-group {
+    margin-bottom: 15px;
+  }
+
+  #editModal .form-group label {
+    font-weight: bold;
+    display: block;
+  }
+
+  #editModal .form-control,
+  #editModal .form-select {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+  }
+
+  /* Button styling */
+  #editModal .submit-btn {
+    background-color: #3cd2a5;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-right: 10px;
+  }
+
+  #editModal .submit-btn:hover {
+    background-color: #3cd2a5;
+  }
+
+  /* Close Button */
+
+  /* Delete Button */
+  #deleteBtn {
+    background-color: #3cd2a5;
+  }
+
+  #deleteBtn:hover {
+    background-color: #218838;
+  }
+
+  /* Button container in a single row */
+  #editModal .form-group .submit-btn {
+    width: auto;
+    display: inline-block;
+  }
+
+  /* Modal background overlay */
+  #editModal::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    {% comment %} background-color: #1d2835; /* Overlay for background */ {% endcomment %}
+    z-index: -1;
+  }
+  .interview-title {
+    margin-bottom: 40px; /* Adds margin below the element */
+    text-align: center; /* Centers the text horizontally */
+  }
+  
+</style>
+
+<!-- Table -->
+
+<div class="table-container">
+  
+  <h1 class="interview-title">Interview Process</h1>
+
+
+  <table class="table" border="1" >
+    <thead>
+      <tr>
+        <th>Name
+          <input type="text" id="nameFilter" placeholder="Search by Name"  class="form-control" style="width: 70%;"/>
+        </th>
+
+        <th>Email
+          <input type="text" id="emailFilter" placeholder="Search by Email" class="form-control" style="width: 70%;"/>
+        </th>
+
+        <th>Interview Date
+          <input type="date" id="dateFilter" class="form-control" style="width: 70%;" />
+        </th>
+
+
+        <th>Round
+          <select id="roundFilter" class="form-select" style="width: 100%;">
+            <option value="">All</option>
+            <option value="Round-1">Round-1</option>
+            <option value="Round-2">Round-2</option>
+            <option value="Round-3">Round-3</option>
+            <option value="Offer">Offer</option>
+          </select>
+        </th>
+
+        <th>Status
+          <select id="statusFilter" class="form-select" style="width: 100%;">
+            <option value="">All</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+
+
+     
+    
+
+
+
+      {% for interview in interviews %}
+      <tr>
+        <td>{{ interview.0 }}</td>
+
+        <td >
+          <a href="#" class="open-modal" data-index="{{ forloop.counter0 }}"
+            >{{ interview.7 }}</a
+          >
+        </td>
+        <td>{{ interview.2 }}</td>
+        <td>{{ interview.3 }}</td>
+        <td>{{ interview.17 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Modal -->
+<div id="editModal">
+  <span id="closeModal" class="close-btn">&times;</span>
+
+  <form id="editForm" method="POST">
+    {% csrf_token %}
+    <input type="hidden" id="email" name="email" />
+
+    <div class="form-row">
+      <div class="form-col">
+        <div class="form-group">
+          <label for="interview_date" >Interview Date</label>
+          <input
+            type="date"
+            id="interview_date"
+            name="interview_date"
+            class="form-control"
+          />
+        </div>
+      </div>
+
+      <div class="form-col">
+        <div class="form-group">
+          <label for="round_selection" >Round Selection</label>
+          <select
+            id="round_selection"
+            class="form-select"
+            name="round_selection"
+          >
+            <option value="" >Select Round</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-col">
+        <div class="form-group">
+          <label for="designation" >Designation</label>
+          <select id="designation" name="designation" class="form-select">
+            <option value="Manager">Manager</option>
+            <option value="Executive">Executive</option>
+            <option value="Marketing">Marketing</option>
+            <option value="Co-ordinator">Co-ordinator</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-col">
+        <div class="form-group">
+          <label for="department">Department</label>
+          <select id="department" name="department" class="form-select">
+            <option value="Training">Training</option>
+            <option value="Placement">Placement</option>
+            <option value="Marketing">Marketing</option>
+            <option value="Co-ordinator">Co-ordinator</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Status Field -->
+    <div class="form-row">
+      <div class="form-col">
+        <div class="form-group">
+          <label for="status" >Status</label>
+          <select id="status" name="status" class="form-select">
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <button type="submit" class="btn btn-theme" style="border-radius: 8px; font-size: 15px; padding: 10px;  width:100px; border: none; background-color: var(--bs-theme); ">
+        Update
+      </button>
+      <button
+        type="button"
+        id="deleteBtn"
+        class="btn btn-theme"
+        style="border-radius: 8px; font-size: 15px; padding: 10px;  width:100px; border: none; background-color: var(--bs-theme); "
+      >
+        Delete
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    fetch("/get_round_selection/") // Call the Django API
+      .then((response) => response.json())
+      .then((data) => {
+        const dropdown = document.getElementById("round_selection");
+        if (data.round_options) {
+          data.round_options.forEach((round) => {
+            const option = document.createElement("option");
+            option.value = round;
+            option.textContent = round;
+            dropdown.appendChild(option);
+          });
+        }
+      })
+      .catch((error) =>
+        console.error("Error fetching round selection data:", error)
+      );
+  });
+
+
+
+
+
+
+
+
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const tableContainer = document.querySelector(".table-container");
+    const editModal = document.getElementById("editModal");
+    const closeModal = document.getElementById("closeModal");
+  
+    // Function to toggle table visibility
+    function toggleTableVisibility(visible) {
+      tableContainer.style.display = visible ? "block" : "none";
+    }
+  
+    // Hide modal initially
+    editModal.style.display = "none";
+  
+    // Open modal and fetch data
+    document.querySelectorAll(".open-modal").forEach((link) => {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+  
+        const rowIndex = this.dataset.index;
+        const emailId = this.closest("tr").querySelector("td:nth-child(2)").innerText;
+  
+        console.log("Fetching data for row index:", rowIndex, "and email ID:", emailId);
+  
+        fetch(`/get_interview_data/${rowIndex}/?email=${encodeURIComponent(emailId)}`)
+          .then((response) => response.json())
+          .then((data) => {
+            console.log("Fetched Data:", data);
+  
+            if (data.success) {
+              const interview = data.data;
+  
+              if (!Array.isArray(interview) || interview.length < 18) {
+                console.error("Invalid Data Structure:", interview);
+                return;
+              }
+  
+              // Set correct values
+              document.getElementById("email").value = emailId;
+              document.getElementById("interview_date").value = interview[2] || "";
+              document.getElementById("designation").value = interview[4] || "";
+              document.getElementById("department").value = interview[5] || "";
+              document.getElementById("status").value = interview[17] || "";
+  
+              // Update Round Selection Dropdown
+              const roundSelection = document.getElementById("round_selection");
+              roundSelection.innerHTML = "";
+              data.round_options.forEach((option) => {
+                const opt = document.createElement("option");
+                opt.value = option;
+                opt.textContent = option;
+                if (option === interview[3]) {
+                  opt.selected = true;
+                }
+                roundSelection.appendChild(opt);
+              });
+  
+              // Show modal and hide table
+              editModal.style.display = "block";
+              toggleTableVisibility(false);
+  
+              // Fetch Incharge based on selected round
+              roundSelection.addEventListener("change", function () {
+                const selectedRound = roundSelection.value;
+                fetch(`/get_incharge_by_round/${selectedRound}/`)
+                  .then((response) => response.json())
+                  .then((data) => {
+                    if (data.success) {
+                      window.selectedIncharge = data.incharge || "";
+                    }
+                  })
+                  .catch((error) => console.error("Error fetching incharge:", error));
+              });
+  
+              // Attach submit event to update button
+              document.getElementById("editForm").onsubmit = function (e) {
+                e.preventDefault();
+  
+                const formData = {
+                  email_id: emailId,
+                  interview_date: document.getElementById("interview_date").value,
+                  round_selection: roundSelection.value,
+                  designation: document.getElementById("designation").value,
+                  department: document.getElementById("department").value,
+                  status: document.getElementById("status").value,
+                  incharge: window.selectedIncharge,
+                };
+  
+                console.log("Submitting Update:", formData);
+  
+                fetch(`/update_interview/${rowIndex}/`, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
+                  },
+                  body: JSON.stringify(formData),
+                })
+                  .then((response) => {
+                    if (!response.ok) {
+                      throw new Error("Network response was not ok");
+                    }
+                    return response.json();
+                  })
+                  .then((responseData) => {
+                    console.log("Update Response:", responseData);
+                    if (responseData.success) {
+                      alert("Interview updated successfully!");
+                      location.reload();
+                    } else {
+                      alert("Update failed: " + responseData.message);
+                    }
+                  })
+                  .catch((error) => {
+                    console.error("Update Error:", error);
+                    alert("An error occurred while updating the interview.");
+                  });
+              };
+            } else {
+              console.error("Failed to fetch interview data.");
+            }
+          })
+          .catch((error) => console.error("Error fetching interview data:", error));
+      });
+    });
+  
+    // Close modal functionality
+    closeModal.addEventListener("click", function () {
+      editModal.style.display = "none";
+      toggleTableVisibility(true);
+    });
+  
+    // Delete functionality
+    document.getElementById("deleteBtn").addEventListener("click", function () {
+      if (!confirm("Are you sure you want to delete this record?")) {
+        return;
+      }
+  
+      const emailId = document.getElementById("email").value;
+  
+      console.log("Deleting record for email:", emailId);
+  
+      fetch(`/delete_interview/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
+        },
+        body: JSON.stringify({ email_id: emailId }),
+      })
+        .then((response) => response.json())
+        .then((responseData) => {
+          console.log("Delete Response:", responseData);
+          if (responseData.success) {
+            alert("Record deleted successfully!");
+            location.reload();
+          } else {
+            alert("Delete failed: " + responseData.message);
+          }
+        })
+        .catch((error) => {
+          console.error("Delete Error:", error);
+          alert("An error occurred while deleting the record.");
+        });
+    });
+  });
+  
+</script>
+
+
+
+<script>
+  //============filter part start=================================================
+  document.addEventListener("DOMContentLoaded", function () {
+    const nameFilter = document.getElementById("nameFilter");
+    const emailFilter = document.getElementById("emailFilter");
+    const dateFilter = document.getElementById("dateFilter");
+    const roundFilter = document.getElementById("roundFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const tableRows = document.querySelectorAll(".table tbody tr");
+
+    function filterTable() {
+      const nameValue = nameFilter.value.toLowerCase();
+      const emailValue = emailFilter.value.toLowerCase();
+      const dateValue = dateFilter.value;
+      const roundValue = roundFilter.value.toLowerCase();
+      const statusValue = statusFilter.value.toLowerCase();
+
+      tableRows.forEach((row) => {
+        const nameText = row.children[0].textContent.toLowerCase();
+        const emailText = row.children[1].textContent.toLowerCase();
+        const dateText = row.children[2].textContent;
+        const roundText = row.children[3].textContent.toLowerCase();
+        const statusText = row.children[4].textContent.toLowerCase();
+
+        const matchesName = nameValue === "" || nameText.includes(nameValue);
+        const matchesEmail = emailValue === "" || emailText.includes(emailValue);
+        const matchesDate = dateValue === "" || dateText === dateValue;
+        const matchesRound = roundValue === "" || roundText === roundValue;
+        const matchesStatus = statusValue === "" || statusText === statusValue;
+
+        if (matchesName && matchesEmail && matchesDate && matchesRound && matchesStatus) {
+          row.style.display = "";
+        } else {
+          row.style.display = "none";
+        }
+      });
+    }
+
+    nameFilter.addEventListener("input", filterTable);
+    emailFilter.addEventListener("input", filterTable);
+    dateFilter.addEventListener("change", filterTable);
+    roundFilter.addEventListener("change", filterTable);
+    statusFilter.addEventListener("change", filterTable);
+  });
+
+  // =============filter part end================================
+</script>
+
+
+{% endblock %}
